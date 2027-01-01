@@ -1,6 +1,6 @@
 # M0 results
 
-Measured on 2027-01-01. M0 is not finished: only the recognition parts of G2, G6 and G7 are here. The tools are on the
+Measured on 2027-01-01. M0 is not finished: G2, G6 and G7 are partly done; the others have not started. The tools are on the
 branch `spike/m0`.
 
 ## Recognition: ElevenLabs and Qwen3-ASR
@@ -56,6 +56,37 @@ a translation, such as 地殻 (the earth's crust) heard as 近く (near). Both r
 
 Starting the 1.7B server lowered available memory by 11 to 12 GiB, and the 0.6B server by about 9 GiB.
 
+## From speech to translated text
+
+Same recordings, three microphones at once, each sentence translated into the other two languages as in design.md §7.5,
+without earlier sentences as context. Median / 95%, in seconds.
+
+| | ElevenLabs + Claude Haiku 5.5 | Qwen3-ASR-1.7B + Gemma 4 26B, both on one DGX Spark | Target |
+|---|---|---|---|
+| First own text | 0.52 / 1.11 | 0.66 / 0.73 | 0.8 / 1.5 |
+| First translated word | 1.08 / 1.64 | 0.89 / 1.04 | 1.5 / 3.0 |
+| First **right** translated word | 1.76 / 4.01 | 0.93 / 1.77 | 1.5 / 3.0 |
+| Final translation after speech ends | 1.51 / 2.06 | 3.24 / 6.06, **plus** the wait below | 2.0 / 4.0 |
+| Sentences | 36 | 15 | |
+
+- **The final times are not counted the same way.** The ElevenLabs figure includes 0.5 s of waiting for silence. The
+  local one was measured earlier, without it, and with some quiet sentence endings cut off.
+- **Right** means that the first two characters or words are also how the final text starts. ElevenLabs often begins
+  with a guess such as "嗯" or "Yeah" and corrects it: the first words stayed unchanged in 6 of 36 sentences, against
+  12 of 15 with Qwen3-ASR.
+- **Gemma 4 is the slow part** of the local setup. It writes about 50 to 60 tokens a second in total, shared by all calls.
+  Final translation took 2.02 / 3.02 with 1 microphone and 4.19 / 7.09 with 6. Starting interim calls at most every 1.2 s
+  instead of 0.6 s didn't help.
+- **Quality**, read by Claude and not by native speakers: both translate well. Neither answered the speaker or added
+  notes. Gemma 4 left out or invented a few details. Most wrong translations came from wrong recognition.
+- **Simplified Chinese:** Claude wrote one Simplified character (勋) in the first 24 Chinese translations.
+- **Claude's thinking** can be turned off. In 18 sentences each way, that made no clear difference to speed.
+- **Cost:** Claude about $0.30 for an hour of continuous speech with two target languages, without context and without
+  counting cancelled calls.
+- **Memory:** both local servers together left about 75 GB of the DGX Spark's memory available.
+
+Not measured: Qwen3-ASR with Claude.
+
 ## Settled so far
 
 - Our program ends each sentence, for both providers.
@@ -63,6 +94,7 @@ Starting the 1.7B server lowered available memory by 11 to 12 GiB, and the 0.6B 
 
 ## Still to measure
 
-- Local recognition **while a local model is translating** on the same GPU.
-- Whether the first words are right, and how often they change.
-- G1, G3, G4, G5, translation in G2, and the other five languages in G6.
+- Qwen3-ASR with Claude as translator.
+- A faster local translation model, or fewer interim translations.
+- When to show the first words, since they are often a wrong guess.
+- G1, G3, G4, G5, G2 between two phones, and the other five languages in G6.

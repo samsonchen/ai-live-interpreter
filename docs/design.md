@@ -357,7 +357,7 @@ Interface (`translate/base.py`): `translate(text, source, target, context, final
 
 | Provider | Setting | Notes |
 |---|---|---|
-| Claude API | default model `claude-haiku-5-5`, streaming, lowest effort | Omit `temperature`, `top_p` and `top_k`; Haiku 5.5 doesn't accept them. It thinks adaptively by default. Check whether thinking can be turned off, and measure the time to the first word **(M0)**. |
+| Claude API | default model `claude-haiku-5-5`, streaming, lowest effort | Omit `temperature`, `top_p` and `top_k`; Haiku 5.5 doesn't accept them. It thinks adaptively by default; send `thinking: {"type": "disabled"}`. Captions need no reasoning ([results](m0-results.md)). |
 | Local model API | base URL, model, optional key | Any OpenAI-compatible `/v1/chat/completions` with streaming, such as vLLM or Ollama. Test with one of each. |
 
 `claude -p` is not used: it is too slow for live captions.
@@ -375,7 +375,7 @@ Targets, measured at the phone and provisional until M0:
 Every segment records a timestamp at each step, so a slow step can be found. `tools/latency_report.py` summarizes them.
 
 Rough cost for three people with three languages and all microphones open for one hour: recognition 3 × $0.22 = $0.66;
-translation around $0.50 if someone is speaking the whole time (about one interim call a second per language, 500 tokens
+translation around $0.30 to $0.50 if someone is speaking the whole time (about one interim call a second per language, 500 tokens
 in and 40 out, two target languages, at Haiku 5.5's $0.10 and $0.50 per million). Thinking tokens would add to this.
 Prices were read on 2027-01-01. Use them for planning only.
 

@@ -106,10 +106,10 @@ chmod +x ~/qwen3-asr/start.sh
 - **DGX Spark，或其他顯示晶片和電腦共用記憶體的機器：**
 
   ```bash
-  ASR_MEM=0.08 ~/qwen3-asr/start.sh
+  ASR_MEM=0.10 ~/qwen3-asr/start.sh
   ```
 
-  這個數字是占**全部**記憶體的比例，包含其他程式已經用掉的部分，所以設得太大可能會讓整台電腦的記憶體不足。請先用 `free -g` 確認。
+  這個數字是占**全部**記憶體的比例，包含其他程式已經用掉的部分，所以設得太大可能會讓整台電腦的記憶體不足。請先用 `free -g` 確認。一次只啟動一個模型伺服器，也不要在下載大型檔案時啟動，因為 vLLM 可能會把那些記憶體也算進去。
 
 第一次啟動會下載模型，需要比較久；之後大約一分鐘。看到 `Application startup complete` 就表示準備好了。請讓這個視窗開著。要停止伺服器時，按 **Ctrl+C**。
 
@@ -202,7 +202,7 @@ AI_INTERPRETER_LOCAL_STT_API_KEY=
 | 找不到 `nvidia-smi`，或沒有顯示顯示卡 | 重新安裝 NVIDIA 驅動程式並重新開機。Windows 請裝在 Windows 裡，再執行 `wsl --shutdown`。 |
 | 伺服器說 NVIDIA 驅動程式太舊 | 安裝目前的驅動程式。 |
 | 出現 `the provided PTX was compiled with an unsupported toolchain` | 在 `start.sh` 的 `--max-num-seqs 16` 後面加上空格和 `\`，再加入這兩行：`--attention-backend FLASHINFER \` 和 `--mm-encoder-attn-backend TORCH_SDPA`。我們的 DGX Spark 需要這樣設定。 |
-| 出現 `CUDA out of memory`，或快取記憶體不足 | 關掉其他使用顯示卡的程式。如果還有可用記憶體，用稍大的 `ASR_MEM` 啟動；否則改用 `Qwen/Qwen3-ASR-0.6B`。 |
+| 出現 `CUDA out of memory` 或 `No available memory for the cache blocks` | 關掉其他使用顯示卡的程式。如果還有可用記憶體，用稍大的 `ASR_MEM` 啟動；否則改用 `Qwen/Qwen3-ASR-0.6B`。 |
 | 出現缺少聲音函式庫的錯誤 | 在環境啟用的狀態下，再執行一次 `uv pip install "vllm[audio]" --torch-backend=auto`。 |
 | 步驟 5 出現 `401` 或 `Unauthorized` | 確認是在 `~/qwen3-asr` 裡執行。如果重新產生過金鑰，請重新啟動伺服器。 |
 | 出現 `The model ... does not exist` | 模型名稱必須和 `start.sh` 裡的完全相同。 |

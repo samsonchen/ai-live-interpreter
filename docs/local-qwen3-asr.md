@@ -112,11 +112,12 @@ Start it.
 - **DGX Spark, or another computer where the GPU shares the main memory:**
 
   ```bash
-  ASR_MEM=0.08 ~/qwen3-asr/start.sh
+  ASR_MEM=0.10 ~/qwen3-asr/start.sh
   ```
 
   The number is a share of **all** memory, including what other programs already use, so a large value can make the
-  computer run out. Check `free -g` first.
+  computer run out. Check `free -g` first. Start one model server at a
+  time, and not during a large download, because vLLM may count that memory as its own.
 
 The first start downloads the model, so it takes longer. After that, it takes about a minute. The server is ready when you see `Application startup complete`.
 Leave this window open. To stop the server, press **Ctrl+C**.
@@ -214,7 +215,7 @@ Then start ai-live-interpreter with `--stt local`.
 | `nvidia-smi` is not found or shows no GPU | Install the NVIDIA driver again and restart. On Windows, install it in Windows, then run `wsl --shutdown`. |
 | The server says the NVIDIA driver is too old | Install the current driver. |
 | `the provided PTX was compiled with an unsupported toolchain` | In `start.sh`, add a space and `\` after `--max-num-seqs 16`, then these two lines: `--attention-backend FLASHINFER \` and `--mm-encoder-attn-backend TORCH_SDPA`. This was needed on our DGX Spark. |
-| `CUDA out of memory`, or not enough memory for the cache | Close other programs that use the GPU. If memory is free, start with a slightly larger `ASR_MEM`. Otherwise use `Qwen/Qwen3-ASR-0.6B`. |
+| `CUDA out of memory`, or `No available memory for the cache blocks` | Close other programs that use the GPU. If memory is free, start with a slightly larger `ASR_MEM`. Otherwise use `Qwen/Qwen3-ASR-0.6B`. |
 | An error about a missing sound library | Run `uv pip install "vllm[audio]" --torch-backend=auto` again, with the environment active. |
 | `401` or `Unauthorized` in step 5 | Run the command inside `~/qwen3-asr`. If you made a new key, restart the server. |
 | `The model ... does not exist` | The model name must match `start.sh` exactly. |
