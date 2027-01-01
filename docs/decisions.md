@@ -23,6 +23,8 @@ Don't reopen a settled decision without asking Samson. Add new ones at the end w
 | D15 | The first Console release is a zip with a start file; a signed Mac app can come later | |
 | D16 | Recognition and translation are always two separate API connections, even when one model serves both. No direct audio-to-translation. | More flexible to configure. The recognized text is needed for the speaker's own captions and the duplicate check, and one recognition serves every language. |
 | D17 | The release script uses `claude -p` to summarize the commits into the changelog | One readable entry for each change, instead of many fragments about the same thing. D2 is only about live translation. |
+| D18 | The cloud recognizer is chosen by price: Soniox first, ElevenLabs if Soniox fails in M0. Not OpenAI. | Soniox lists $0.12 an hour, ElevenLabs $0.22, OpenAI's live model $1.02. Soniox lists all eight languages, so the list stays. If languages ever block a cheaper choice, starting with Chinese, English and Japanese is acceptable. |
+| D19 | Local recognition repeats ordinary transcription calls on the sentence so far, instead of using vLLM's realtime WebSocket. Proposed by Claude from reading vLLM's source; G7 must confirm it. | For Qwen3-ASR, that WebSocket waits for 5 seconds of audio before giving any text (design.md §7.3). |
 
 ## Open
 

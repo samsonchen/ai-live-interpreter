@@ -28,7 +28,7 @@ design.md.
 
 A small throwaway program on a branch `spike/m0`, never merged. Only `docs/m0-results.md` goes to `main`.
 
-**Needed from Samson:** an ElevenLabs key, a Claude API key, a domain on Cloudflare for the named-tunnel comparison (if
+**Needed from Samson:** a Soniox key, a Claude API key, a domain on Cloudflare for the named-tunnel comparison (if
 there is one), and at least three phones, including one iPhone and one Android phone.
 
 | Gate | Test | Pass | If it fails |
@@ -38,8 +38,8 @@ there is one), and at least three phones, including one iPhone and one Android p
 | **G3 One table** | Three phones 50 cm to 1 m apart, 20 minutes, two languages, then two phones sharing one language. People take turns, then sometimes overlap. | After tuning the check offline on the recordings: at most 1 double line in 50 sentences when taking turns, and no lost sentences | Rely on mute: start muted when a language is already in use |
 | **G4 Language setting** | Compare the three settings in §7.3 on faint speech in another language and on short phrases ("好", "OK", "hai") | One setting clearly better | Use the fixed language, plus loudness |
 | **G5 Phones** | iPhone Safari, Android Chrome: gain control really off? Microphone list with wired, Bluetooth and USB? Switching during a session? Screen on for 30 minutes, and again after switching apps? | A table of what works on each | Write the limits into §8 and adjust the page |
-| **G6 All eight languages** | 20 sentences in each language, recognized and translated to zh-TW and en; a fluent person checks where possible, otherwise recorded speech with known text | No language clearly unusable | Mark that language as "trial" or try another provider |
-| **G7 Local models** | On Samson's GPU computer: Qwen3-ASR through vLLM's realtime API plus one local translation model, running together. Repeat G2, and G6 in short form, with 1, 2 and 3 open microphones. | It works from end to end, and there are numbers for delay, quality and how many microphones fit | Doesn't stop M1. Note what failed, and try another recognizer before M3's second part |
+| **G6 All eight languages** | 20 sentences in each language, recognized and translated to zh-TW and en; a fluent person checks where possible, otherwise recorded speech with known text | No language clearly unusable | Mark that language as "trial" or try ElevenLabs |
+| **G7 Local models** | On Samson's GPU computer: Qwen3-ASR on vLLM ([setup guide](local-qwen3-asr.md)) plus one local translation model, running together. Compare repeated calls with vLLM's realtime API (§7.3). Repeat G2, and G6 in short form, with 1, 2 and 3 open microphones. | It works from end to end, and there are numbers for delay, quality and how many microphones fit | Doesn't stop M1. Note what failed, and try another recognizer before M3's second part |
 
 Record G3 with everyone's agreement, keep the recordings **outside the repository**, and keep only anonymous event logs
 (time, level, similarity) as test data for M4.
@@ -72,11 +72,11 @@ revise themselves.
 - **Microphone picker** with all rules in §8.
 - **Mute** for real, with the "You're muted" hint checked on the phone.
 - **Screen always on**, requested again when the page returns.
-- `stt/elevenlabs.py`: open, feed, partial and final results, closing on mute, reopening with buffered audio, silence
+- `stt/soniox.py`: open, feed, partial and final results, closing on mute, reopening with buffered audio, silence
   errors, quota and key errors, `max_open_mics`.
 - Traditional Chinese conversion.
 
-**Tests:** adapter against a fake ElevenLabs server, including every error in §15; conversion samples; browser checks
+**Tests:** adapter against a fake Soniox server, including every error in §15; conversion samples; browser checks
 with fake audio devices for switching, removing and adding a microphone, and refused permission;
 the remembered microphone after a reload, with a changed device ID, when it is missing, and with storage blocked.
 
@@ -98,8 +98,8 @@ Two pull requests: translation first, then local recognition.
 
 **Part 2: local recognition (§7.3)**
 
-- `stt/vllm_realtime.py` and `stt/endpoint.py`, with separate address, key and model settings.
-- A short guide for starting a tested recognizer and translation model with vLLM. Say which versions were tested; don't
+- `stt/local.py` and `stt/endpoint.py`, with separate address, key and model settings.
+- Correct the recognizer guide (`docs/local-qwen3-asr.md`) after G7, and add a tested translation model. Say which versions were tested; don't
   call them recommended models.
 
 **Tests:** scheduler with a fake clock (never two calls for one segment and language; an old answer never replaces a
@@ -108,7 +108,7 @@ in any output. For part 2: the adapter against a fake vLLM server; sentence ends
 very long speech; a provider without language detection or timestamps.
 
 **Done when:** three phones in Chinese, Japanese and English hold a conversation within the targets with
-ElevenLabs and Claude, and the same conversation works with both models local (delay measured and written down; no
+Soniox and Claude, and the same conversation works with both models local (delay measured and written down; no
 target yet).
 
 ## M4. Several phones on one table
@@ -167,7 +167,7 @@ only the guide.
 | A1 | Three people with three languages talk for 30 minutes at one table; each reads the others in their own language | R1, R14 |
 | A2 | Two of four people share a language; no repeated lines with one of them muted, and at most 1 in 50 with both on | R1, R12 |
 | A3 | Each of the eight languages is used once as source and once as target | R15 |
-| A4 | The same session with ElevenLabs and Claude, with both models local, and with one of each | R3 |
+| A4 | The same session with Soniox and Claude, with both models local, and with one of each | R3 |
 | A5 | Join by QR code in under 30 s on an iPhone and an Android phone, without help | R9 |
 | A6 | Switch language during the session; the next sentence follows it | R10 |
 | A7 | Screens stay on for 60 minutes untouched | R11 |
