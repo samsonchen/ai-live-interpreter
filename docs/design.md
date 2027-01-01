@@ -25,7 +25,7 @@ C sees English. B's and C's phones also hear A, and that must not produce extra 
 |---|---|
 | R1 | Many people to many people. One-on-one is a room with two people. |
 | R2 | Phones and host communicate over WebSocket. |
-| R3 | Translation by the Claude API **or** a local model API. Speech recognition by a cloud API (Soniox) **or** a local model API. The two are chosen separately, so a session can be fully cloud, fully local or mixed. |
+| R3 | Translation by the Claude API **or** a local model API. Speech recognition by a cloud API (ElevenLabs) **or** a local model API. The two are chosen separately, so a session can be fully cloud, fully local or mixed. |
 | R4 | API keys are kept in `.env`, which is never committed. |
 | R5 | Tunnels: Cloudflare named tunnel, and Cloudflare Quick Tunnel if it passes the M0 test. No others. |
 | R6 | Core and Console are separate, as in simple-ars. |
@@ -107,7 +107,7 @@ ai-live-interpreter/
     room.py                      people, segments, revisions; no network code
     pipeline.py                  connects audio, recognition, duplicate check and translation
     dedupe.py                    crosstalk and duplicate decisions; pure functions
-    stt/base.py, stt/soniox.py, stt/local.py, stt/endpoint.py, stt/fake.py
+    stt/base.py, stt/elevenlabs.py, stt/local.py, stt/endpoint.py, stt/fake.py
     translate/base.py, translate/anthropic.py, translate/openai_compat.py, translate/fake.py
     tunnel.py                    Quick Tunnel and named tunnel
     status.py                    READY_JSON, PROGRESS_JSON, TUNNEL_JSON
@@ -228,12 +228,12 @@ Interface (`stt/base.py`): open a stream for a language, feed audio, receive `pa
 find sentence ends, detect the language, give timestamps. Core fills the gaps. Nothing outside `stt/` may depend on a
 provider's message format.
 
-First provider: **Soniox real-time** (`stt-rt-v6`) through `wss://stt-rt.soniox.com/transcribe-websocket`, from the host
-only. It is the cheapest live service we compared (decision D18) and lists all eight languages. Starting settings
-**(M0)**: 16 kHz mono 16-bit PCM, `enable_endpoint_detection=true`, `enable_language_identification=true`.
+First provider: **ElevenLabs Scribe v3 Live** (`scribe_v3_live`) through
+`wss://api.elevenlabs.io/v1/speech-to-text/realtime`, from the host only. Starting settings **(M0)**:
+`audio_format=pcm_16000`, `commit_strategy=vad`, `include_language_detection=true`, `include_timestamps=true`.
 
-If it fails G2, G4 or G6, use **ElevenLabs Scribe v3 Live** (`scribe_v3_live`) instead. The first version ships one
-cloud recognizer, not both.
+The first version ships one cloud recognizer. ElevenLabs is measured first (decision D18). Soniox (`stt-rt-v6`) costs
+about half and lists all eight languages, so it is the one to try next if price matters or ElevenLabs fails a gate.
 
 | Live service, list price on 2027-01-01 | Per open microphone and hour |
 |---|---|
@@ -248,18 +248,18 @@ Deepgram's price could not be read.
 
 Known points to handle:
 
-- **Language setting.** With the language fixed, a recognizer may turn another language into nonsense in the chosen one.
-  Left open, it may misjudge short phrases. M0 compares three settings of `language_hints`: the chosen language with
-  `language_hints_strict`; no hints; and the languages in use in the room as hints.
-- **Language of partial results.** Soniox marks the language of each token, including provisional ones, so a wrong
-  language may be seen before the sentence ends. Confirm in M0 how reliable this is on faint speech.
-- **Provisional text changes.** Tokens with `is_final: false` may be replaced in the next message. `partial(text)` is the
-  final tokens so far plus the current provisional ones. The `<end>` token closes the sentence.
-- **Silence.** Soniox ends a stream that gets neither audio nor a keepalive message for 20 s (the default). Treat that
-  as normal: reopen the stream when the phone next has sound.
-- **Number of streams.** Each open microphone uses one stream. Soniox allows 10 at a time by default and 300 minutes for
-  one stream; more streams can be requested. The limit is a setting (`max_open_mics`, default 10 **(M0)**). When it is
-  reached, an unmute is refused with "Too many microphones are on. Ask someone to mute."
+- **Language setting.** With `language_code` fixed, a recognizer may turn another language into nonsense in the chosen
+  one. Left open, it may misjudge short phrases. M0 compares: fixed; automatic; and automatic narrowed with
+  `secondary_languages`.
+- **Partial results carry no language.** As documented, `partial_transcript` has only text, so a language check on live
+  text relies on the script (kana, Hangul, Han, Latin) and loudness. The real language check happens at commit. Confirm
+  in M0 which event carries the detected language.
+- **Silence.** The API has an "insufficient audio activity" error. Treat it as normal: reopen the stream when the phone
+  next has sound.
+- **Number of streams.** Each open microphone uses one stream, and plans limit how many can run at once. ElevenLabs'
+  own help pages disagree: Free 4 or 6, Starter 6 or 9, Creator 10 or 15. So the limit is a setting
+  (`max_open_mics`, default 6). When it is reached, an unmute is refused with "Too many microphones are on. Ask someone
+  to mute." Muting is therefore also how a larger group fits in a smaller plan.
 
 #### Local recognition
 
@@ -278,7 +278,9 @@ recognition.
 
 **Why not vLLM's realtime WebSocket (`/v1/realtime`)?** For Qwen3-ASR, vLLM 0.36.0 cuts the audio into separate 5-second
 pieces and returns nothing before the first is full (`segment_duration_s = 5.0` in `qwen3_asr_realtime.py`). That
-can't meet 0.8 s (§7.6), and a cut can fall inside a word. This was read in the source, not measured; G7 measures both.
+can't meet 0.8 s (§7.6), and a cut can fall inside a word. This was read in the source, not measured. Another server
+doesn't solve it: Qwen3-ASR's audio encoder needs the whole piece, so llama.cpp refuses live streaming for it. A model
+built for streaming, such as Voxtral Realtime, would, but that one lacks Indonesian and Vietnamese.
 
 Differences from the cloud that Core must handle:
 
@@ -369,7 +371,7 @@ Targets, measured at the phone and provisional until M0:
 
 Every segment records a timestamp at each step, so a slow step can be found. `tools/latency_report.py` summarizes them.
 
-Rough cost for three people with three languages and all microphones open for one hour: recognition 3 × $0.12 = $0.36;
+Rough cost for three people with three languages and all microphones open for one hour: recognition 3 × $0.22 = $0.66;
 translation around $0.50 if someone is speaking the whole time (about one interim call a second per language, 500 tokens
 in and 40 out, two target languages, at Haiku 5.5's $0.10 and $0.50 per million). Thinking tokens would add to this.
 Prices were read on 2027-01-01. Use them for planning only.
@@ -483,7 +485,7 @@ If G1 fails: remove `quick` from Core and Console, and make the named-tunnel gui
 ### `.env`
 
 ```
-AI_INTERPRETER_STT_API_KEY=            # Soniox
+AI_INTERPRETER_STT_API_KEY=            # ElevenLabs
 AI_INTERPRETER_ANTHROPIC_API_KEY=      # Claude API
 AI_INTERPRETER_LOCAL_LLM_BASE_URL=     # translation, e.g. http://192.168.1.20:8000/v1
 AI_INTERPRETER_LOCAL_LLM_API_KEY=      # only if that server needs one
@@ -495,7 +497,7 @@ AI_INTERPRETER_TRANSLATE_MODEL=        # empty: claude-haiku-5-5
 AI_INTERPRETER_HOST_KEY=               # empty: random on every start
 ```
 
-- Real environment variables win over `.env`. If the first two are empty, `SONIOX_API_KEY` and `ANTHROPIC_API_KEY`
+- Real environment variables win over `.env`. If the first two are empty, `ELEVENLABS_API_KEY` and `ANTHROPIC_API_KEY`
   from the real environment are used. Only `AI_INTERPRETER_*` lines are read from the file.
 - Keys are never on a command line, in `settings.json`, in logs, in status lines, or sent to a phone. Provider errors
   are turned into our own codes before they are logged or shown.
@@ -505,7 +507,7 @@ AI_INTERPRETER_HOST_KEY=               # empty: random on every start
 
 ```
 ai-live-interpreter [--port 8000] [--tunnel quick|named|none] [--tunnel-config FILE]
-                    [--translator anthropic|local] [--stt soniox|local]
+                    [--translator anthropic|local] [--stt elevenlabs|local]
                     [--ui-language en|zh-TW] [--data-dir DIR] [--no-browser]
                     [--agent-mode] [--feature NAME=on|off]... [--list-features] [--check]
 ```
@@ -522,7 +524,7 @@ The agent decides what is on or off. This project offers switches and status, an
 | Feature | Default | Off means |
 |---|---|---|
 | `tunnel_quick`, `tunnel_named` | on | that tunnel can't be chosen |
-| `translator_anthropic`, `translator_local`, `stt_soniox`, `stt_local` | on | that provider can't be chosen |
+| `translator_anthropic`, `translator_local`, `stt_elevenlabs`, `stt_local` | on | that provider can't be chosen |
 | `cloudflared_download` | on | Console never downloads cloudflared |
 | `duplicate_check` | on | every phone's speech is shown |
 | `host_mute` | on | the host can't mute others |
