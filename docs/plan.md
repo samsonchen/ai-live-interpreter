@@ -7,19 +7,7 @@ design.md.
 
 - Do the milestones in order. Each one ends with something a person can try, and with Samson trying it.
 - M0 is a throwaway test. **Don't build M1 on M0's code.** Carry over the results, not the code.
-- Work on branches and open pull requests to `main`.
-- In M1, add a `CLAUDE.md` at the repository root with the ground rules below.
-
-### Ground rules
-
-1. No secrets in the repository. Tests use fake providers; tests with real keys run only when asked for.
-2. Any text people read is in the languages of §6. Chinese is always Traditional (Taiwan), never Simplified.
-3. Core never imports or mentions `console/`.
-4. Nothing outside `stt/` and `translate/` knows a provider's format.
-5. `room.py` and `dedupe.py` have no network or clock calls.
-6. No build step and no CDN for pages. Show user text with `textContent` only.
-7. Never log spoken text or names.
-8. When a value marked **(M0)** is settled, update design.md in the same pull request.
+- Follow the rules in [CLAUDE.md](../CLAUDE.md).
 
 ## Overview
 
@@ -63,7 +51,7 @@ decided go or no-go.
 
 ## M1. Core skeleton
 
-- Project setup: `pyproject.toml`, `uv.lock`, `CLAUDE.md`, `.env.example`, pytest, and CI on macOS, Windows and Linux.
+- Project setup: `pyproject.toml`, `uv.lock`, `.env.example`, pytest, and CI on macOS, Windows and Linux.
 - `config.py`: flags, environment, `.env`, features (§11). `languages.py` (§6).
 - `protocol.py` and `/ws` (§9), including size limits, the `Origin` check, and ignoring unknown types.
 - `room.py`: join, leave, resume, language, mute, segments with revisions.
@@ -167,7 +155,10 @@ only the guide.
 
 - User guide in English and Traditional Chinese: quick start, named tunnel, where to put the phones, **when to mute**,
   earphone microphones, privacy, costs.
-- README, changelog, release steps.
+- README and release steps.
+- `tools/release.py`, and one for Console, adapted from simple-ars. `claude -p` summarizes the commits since the last
+  release, so several commits about one thing become one changelog bullet (decision D17). It shows the result and asks
+  before doing anything. `--dry-run` changes nothing, and `--no-ai`, or a failed call, gives the plain commit list.
 
 **Acceptance for the first release:**
 
