@@ -10,7 +10,8 @@ Cloud keys come from .env (AI_INTERPRETER_STT_API_KEY, AI_INTERPRETER_ANTHROPIC_
 environment: STT_KEY and MT_KEY. Nothing prints a key.
 Every sentence is translated into the other two languages of zh, ja and en: unfinished text at most every 0.6 s with one
 call at a time for each language, then the final text, which cancels an unfinished call.
-Not included: waiting to notice that a sentence ended, phones, the tunnel, and earlier sentences as context.
+Each sentence plays on for --tail seconds after the last loud sound: quiet endings are kept, and the times "after speech
+ends" include that wait, as when Core waits for silence. Not included: phones, the tunnel, and earlier sentences as context.
 """
 import argparse, asyncio, base64, io, json, os, pathlib, sys, time, urllib.parse
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
@@ -53,7 +54,7 @@ def speech(pcm):
     loud = [x > floor + .25 * (top - floor) for x in e]
     first = next(i for i in range(len(e) - 5) if sum(loud[i:i + 5]) >= 4)
     last = next(i for i in range(len(e), 5, -1) if sum(loud[i - 5:i]) >= 3)
-    return max(0, first - 5) * n, min(len(e), last + 8) * n, min(first, 5) * .02
+    return max(0, first - 5) * n, last * n, min(first, 5) * .02
 
 
 class Claude:
@@ -141,9 +142,11 @@ async def stt_eleven(a, ws, item, pcm, t0, say):
 
 async def sentence(a, mt, http, item):
     begin, end, lead = speech(item["pcm"])
-    pcm = item["pcm"][begin:end]
+    quiet = b.array.array("h", bytes(int(a.tail * b.RATE) * 2))
+    spoken = (end - begin) / b.RATE
+    pcm = item["pcm"][begin:end] + (item["pcm"][end:] + quiet)[:len(quiet)]
     targets = [l for l in NAMES if l != item["lang"]]
-    log = {"lang": item["lang"], "file": item["file"], "seconds": round(len(pcm) / b.RATE, 2), "expected": item["text"], "partials": [], "translations": {}}
+    log = {"lang": item["lang"], "file": item["file"], "seconds": round(spoken, 2), "expected": item["text"], "partials": [], "translations": {}}
     latest, changed = {"text": "", "final": False}, {t: asyncio.Event() for t in targets}
     first_word, seen, calls = {}, {}, 0
 
@@ -190,7 +193,7 @@ async def sentence(a, mt, http, item):
                     await asyncio.sleep(.02)
             if final:
                 log["translations"][target] = await task
-                return time.perf_counter() - t0 - len(pcm) / b.RATE
+                return time.perf_counter() - t0 - spoken
             if latest["final"]:
                 changed[target].set()
                 continue
@@ -217,7 +220,7 @@ async def sentence(a, mt, http, item):
         [j.cancel() for j in jobs]
         if ws:
             await ws.close()
-    log.update(final_after_end=log["final_at"] + lead - len(pcm) / b.RATE, translated_after_end=dict(zip(targets, ends)), first_word=first_word, calls=calls)
+    log.update(final_after_end=log["final_at"] + lead - spoken, translated_after_end=dict(zip(targets, ends)), first_word=first_word, calls=calls)
     ref = b.units(item["text"], item["lang"])
     log["errors"], log["length"] = b.edits(ref, b.units(log["final"], item["lang"])), len(ref)
     # are the first words still there in the final text?
@@ -279,6 +282,7 @@ p.add_argument("--thinking", choices=["off", "adaptive"], default="off", help="C
 p.add_argument("--eleven-url", default="wss://api.elevenlabs.io/v1/speech-to-text/realtime?")
 p.add_argument("--interval", type=float, default=.5)
 p.add_argument("--mt-interval", type=float, default=.6)
+p.add_argument("--tail", type=float, default=.5)
 p.add_argument("--mics", type=int, default=1)
 p.add_argument("--seconds", type=float, default=60, help="start no new sentence after this")
 p.add_argument("--skip", type=int, default=0, help="skip this many recordings of each language")
