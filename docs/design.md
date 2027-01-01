@@ -42,6 +42,7 @@ C sees English. B's and C's phones also hear A, and that must not produce extra 
 ### Not in the first version
 
 - Speaking translations aloud. The design must leave room for it (§13).
+- Translating audio directly, without recognized text in between (decision D16).
 - Pinggy, ngrok, a user-run public URL, or hosting in an agent's VM as a main use.
 - Native apps, accounts, several rooms at once, or cloud hosting.
 - Telling several speakers apart on one phone. One phone is one speaker label.
@@ -274,8 +275,10 @@ The design uses **two steps, and normally two models**: a small recognizer, and 
 - Each can be replaced alone when a better one appears.
 
 One model **can** do both if its server offers both interfaces: set both addresses to that server. Gemma 4 accepts audio
-in E2B, E4B and 12B, but not in 26B or 31B. A later model that goes straight from audio to several translations would
-need a third kind of adapter that fills both roles; nothing in `room.py` or the protocol would change.
+in E2B, E4B and 12B, but not in 26B or 31B. Core still makes two separate kinds of calls.
+
+Translating audio directly, without recognized text in between, is not supported (decision D16). Don't add an adapter
+type or an extension point for it.
 
 ### 7.4 Crosstalk and duplicates
 

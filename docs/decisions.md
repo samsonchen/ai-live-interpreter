@@ -21,6 +21,7 @@ Don't reopen a settled decision without asking Samson. Add new ones at the end w
 | D13 | The local model API covers both speech recognition and translation, chosen separately. Which local models to use is decided later. | The first version must have the connection and one working setup, not the best model. Normally two models (design.md §7.3). |
 | D14 | Saving a session's text is a Core option, off by default. Console doesn't offer it for now. | |
 | D15 | The first Console release is a zip with a start file; a signed Mac app can come later | |
+| D16 | Recognition and translation are always two separate API connections, even when one model serves both. No direct audio-to-translation. | More flexible to configure. The recognized text is needed for the speaker's own captions and the duplicate check, and one recognition serves every language. |
 
 ## Open
 
