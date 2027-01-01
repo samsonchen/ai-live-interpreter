@@ -63,19 +63,19 @@ without earlier sentences as context. Median / 95%, in seconds.
 
 | | ElevenLabs + Claude Haiku 5.5 | Qwen3-ASR-1.7B + Gemma 4 26B, both on one DGX Spark | Target |
 |---|---|---|---|
-| First own text | 0.52 / 1.11 | 0.66 / 0.73 | 0.8 / 1.5 |
-| First translated word | 1.08 / 1.64 | 0.89 / 1.04 | 1.5 / 3.0 |
-| First **right** translated word | 1.76 / 4.01 | 0.93 / 1.77 | 1.5 / 3.0 |
-| Final translation after speech ends | 1.51 / 2.06 | 3.24 / 6.06, **plus** the wait below | 2.0 / 4.0 |
-| Sentences | 36 | 15 | |
+| First own text | 0.52 / 1.11 | 0.66 / 0.82 | 0.8 / 1.5 |
+| First translated word | 1.08 / 1.64 | 0.94 / 1.04 | 1.5 / 3.0 |
+| First **right** translated word | 1.76 / 4.01 | 0.97 / 1.78 | 1.5 / 3.0 |
+| Final translation after speech ends | 1.51 / 2.06 | 3.89 / 6.99 | 2.0 / 4.0 |
+| Sentences | 36 | 13 | |
 
-- **The final times are not counted the same way.** The ElevenLabs figure includes 0.5 s of waiting for silence. The
-  local one was measured earlier, without it, and with some quiet sentence endings cut off.
+- The final times include 0.5 s of waiting for silence. A second set of 14 sentences on the DGX Spark gave 4.21 / 6.16.
 - **Right** means that the first two characters or words are also how the final text starts. ElevenLabs often begins
   with a guess such as "嗯" or "Yeah" and corrects it: the first words stayed unchanged in 6 of 36 sentences, against
-  12 of 15 with Qwen3-ASR.
+  12 of 15 with Qwen3-ASR in an earlier run.
 - **Gemma 4 is the slow part** of the local setup. It writes about 50 to 60 tokens a second in total, shared by all calls.
-  Final translation took 2.02 / 3.02 with 1 microphone and 4.19 / 7.09 with 6. Starting interim calls at most every 1.2 s
+  In an earlier run, without the 0.5 s wait, final translation took 2.02 / 3.02 with 1 microphone, 3.24 / 6.06 with 3 and
+  4.19 / 7.09 with 6. Starting interim calls at most every 1.2 s
   instead of 0.6 s didn't help.
 - **Quality**, read by Claude and not by native speakers: both translate well. Neither answered the speaker or added
   notes. Gemma 4 left out or invented a few details. Most wrong translations came from wrong recognition.
