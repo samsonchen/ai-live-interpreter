@@ -33,6 +33,8 @@ async def one(a, secret, item):
     pcm = item["pcm"][begin:end]
     length, step = len(pcm) / b.RATE, b.RATE // 10
     query = {"model_id": a.model, "audio_format": "pcm_16000", "commit_strategy": a.commit}
+    if a.silence:
+        query["vad_silence_threshold_secs"] = a.silence
     if a.language == "fixed":
         query["language_code"] = item["lang"]
     else:
@@ -97,7 +99,7 @@ async def main(a):
                 failed.append(type(error).__name__ + ": " + str(error).replace(secret, "***")[:150])
 
     await asyncio.gather(*(worker() for _ in range(a.streams)))
-    result = {"mode": "elevenlabs", "model": a.model, "commit": a.commit, "language": a.language, "streams": a.streams, "failed": failed,
+    result = {"mode": "elevenlabs", "model": a.model, "commit": a.commit, "silence": a.silence, "language": a.language, "streams": a.streams, "failed": failed,
               "audio_minutes": round(sum(r["seconds"] for r in rows) / 60, 1), "connect": b.spread([r["connect"] for r in rows]),
               "first_text_after_speech_starts": b.spread([r["first"] for r in rows if r["first"]]),
               "final_text_after_speech_ends": b.spread([r["final"] for r in rows if r["final"] is not None]),
@@ -116,6 +118,7 @@ p.add_argument("--n", type=int, default=5)
 p.add_argument("--streams", type=int, default=3)
 p.add_argument("--commit", choices=["vad", "manual"], default="vad")
 p.add_argument("--language", choices=["fixed", "auto"], default="fixed")
+p.add_argument("--silence", type=float, help="vad only: seconds of silence that end a sentence")
 p.add_argument("--tail", type=float, default=3, help="seconds of silence after the speech")
 p.add_argument("--model", default="scribe_v3_live")
 p.add_argument("--url", default=URL)
