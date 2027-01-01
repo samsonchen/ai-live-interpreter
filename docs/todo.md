@@ -24,4 +24,5 @@ Needs a tunnel (M5 or gate G1), because phones allow the microphone only on HTTP
 ## Later
 
 - [ ] Have a fluent person check the page text in Japanese, Korean, Indonesian, Vietnamese, Spanish and German.
-- [ ] A faster local translation model. Gemma 4 misses the target of 2 s.
+- [ ] Fully local is too slow: about 3 s to the final translation at best, against 2 s. Recognition is the next part to speed
+  up ([results](m0-results.md)).
