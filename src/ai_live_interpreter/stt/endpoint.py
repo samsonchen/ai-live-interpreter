@@ -19,8 +19,8 @@ BEFORE_START = 25  # steps kept from before that point: 0.5 s
 SILENCE = 30  # steps without a loud one that end a sentence: 0.6 s
 LONG, SHORT_PAUSE = 750, 8  # after 15 s, a pause of 0.16 s is enough
 LONGEST = 1000  # 20 s
-START_ABOVE, STAY_ABOVE = 10.0, 6.0  # dB over the noise
-QUIETEST = -55.0  # dB of full scale; anything below is silence, whatever the noise is
+START_ABOVE, STAY_ABOVE = 8.0, 5.0  # dB over the noise
+QUIETEST = -70.0  # dB of full scale: speech is never looked for below this. With automatic gain off, phones can be very quiet.
 NOISE_MEMORY = 250  # steps: 5 s
 
 
@@ -32,6 +32,7 @@ class Found:
     started: bool = False
     ended: bool = False
     level: float | None = None  # with the end: how loud the speech was, in dB
+    quiet: float = 0.0  # with the end: seconds since the last loud sound
 
 
 def loudness(samples: array.array) -> float:
@@ -90,7 +91,7 @@ class Endpointer:
             else:
                 self._quiet += 1
             if self._quiet >= (SHORT_PAUSE if self._steps >= LONG else SILENCE) or self._steps >= LONGEST:
-                found.append(Found(bytes(audio), started, True, self._end()))
+                found.append(Found(bytes(audio), started, True, self._end(), self._quiet / 50))
                 audio, started = bytearray(), False
         if audio:
             found.append(Found(bytes(audio), started))
@@ -105,4 +106,4 @@ class Endpointer:
         self._before.clear()
         self._recent.clear()
         self._rest = b""
-        return Found(b"", ended=True, level=self._end()) if self.speaking else None
+        return Found(b"", ended=True, level=self._end(), quiet=self._quiet / 50) if self.speaking else None

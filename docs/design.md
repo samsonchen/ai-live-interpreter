@@ -1,6 +1,6 @@
 # ai-live-interpreter: first-version design
 
-Status: draft for Samson's review, 2027-01-01. Nothing is implemented yet.
+Status: 2027-01-01. Being built; see [plan.md](plan.md).
 
 Read in this order: this file (what and how) → [decisions.md](decisions.md) (why, and what is still open) →
 [plan.md](plan.md) (milestones, tests, hand-off to Claude Code).
@@ -230,9 +230,16 @@ provider's message format.
 
 First provider: **ElevenLabs Scribe v3 Live** (`scribe_v3_live`) through
 `wss://api.elevenlabs.io/v1/speech-to-text/realtime`, from the host only. Starting settings **(M0)**:
-`audio_format=pcm_16000`, `commit_strategy=manual`, `include_language_detection=true`, `include_timestamps=true`.
+`audio_format=pcm_16000`, `commit_strategy=manual` and a fixed `language_code`, as measured. Language detection and
+timestamps stay off until gate G4 shows that they help.
 `stt/endpoint.py` decides when a sentence ends, as for local recognition: ElevenLabs' own default waits 1.5 s, and a
-shorter wait split sentences ([results](m0-results.md)).
+shorter wait split sentences ([results](m0-results.md)). Starting values **(M0)**: speech starts 8 dB above the background
+noise and ends after 0.6 s of quiet. After 15 s a pause of 0.16 s is enough, and 20 s is the limit, because ElevenLabs
+ends a sentence by itself after about 36 s.
+
+ElevenLabs closes a connection after 15 s without messages, so Core closes it after 12 s without speech and opens it again
+at the next sound. Core keeps the sound of a sentence until its final text has arrived, and sends it again if the
+connection breaks.
 
 The first version ships one cloud recognizer. ElevenLabs is measured first (decision D18). Soniox (`stt-rt-v6`) costs
 about half and lists all eight languages, so it is the one to try next if price matters or ElevenLabs fails a gate.
@@ -456,7 +463,8 @@ a later version will use one of them.
 
 The host never trusts the phone for mute: audio that arrives while a phone is muted is thrown away.
 
-**HTTP:** `/j/<room token>` (join page), `/host?key=…` (host page, answered only on the local address),
+**HTTP:** `/j/<room token>` (join page), `/api/room/<room token>` (languages and the chosen services, shown before joining),
+`/host?key=…` (host page, answered only on the local address; it is kept up to date through `/ws/host`),
 `GET /api/healthz`, `POST /api/echo`, and `/api/ws-echo` (WebSocket; returns small binary and text messages, for tunnel
 tests). The three test endpoints reveal nothing about the room.
 
@@ -515,10 +523,11 @@ AI_INTERPRETER_HOST_KEY=               # empty: random on every start
 ai-live-interpreter [--port 8000] [--tunnel quick|named|none] [--tunnel-config FILE]
                     [--translator anthropic|local] [--stt elevenlabs|local]
                     [--ui-language en|zh-TW] [--data-dir DIR] [--no-browser]
-                    [--agent-mode] [--feature NAME=on|off]... [--list-features] [--check]
+                    [--version] [--agent-mode] [--feature NAME=on|off]... [--list-features] [--check]
 ```
 
-`--check` tests keys, models and cloudflared, then exits.
+`--check` tests keys, models and cloudflared, then exits. With `--data-dir`, Core writes the time of every step, without text
+or names, to `<data dir>/runs/<time>/events.jsonl` for `tools/latency_report.py`.
 
 ### Options for third-party agents (R8)
 

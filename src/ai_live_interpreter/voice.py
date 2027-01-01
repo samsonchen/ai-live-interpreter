@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 
 from .room import Segment
 from .stt.base import PERMANENT, UNAVAILABLE, Heard, Recognizer, SttError, Stream
-from .stt.endpoint import Endpointer
+from .stt.endpoint import Endpointer, Found
 
 log = logging.getLogger(__name__)
 
@@ -39,12 +39,14 @@ class Sentence:
 
 
 class Voice:
-    """Calls `start()` for a new sentence, which returns its segment, and `heard(segment, text, final)` for its text."""
+    """Calls `start()` for a new sentence, which returns its segment, and `heard(segment, text, final)` for its text.
+    `ended(segment, quiet)` tells when the sentence was over, `quiet` seconds after its last sound."""
 
     def __init__(self, recognizer: Recognizer, lang: str, start: Callable[[], Segment],
-                 heard: Callable[[Segment, str, bool], None], report: Callable[[str | None], None]) -> None:
+                 heard: Callable[[Segment, str, bool], None], report: Callable[[str | None], None],
+                 ended: Callable[[Segment, float], None] = lambda segment, quiet: None) -> None:
         self.recognizer, self.lang = recognizer, lang
-        self._start, self._heard, self._report = start, heard, report
+        self._start, self._heard, self._report, self._ended = start, heard, report, ended
         self._endpoint = Endpointer()
         self._waiting: deque[Sentence] = deque()
         self._wake = asyncio.Event()
@@ -62,12 +64,12 @@ class Voice:
                 while len(self._waiting) >= MAX_WAITING:
                     self._give_up(self._waiting[0])
                 self._waiting.append(Sentence(self._start(), self.lang))
-            self._add(found.audio, found.ended, found.level)
+            self._add(found)
 
     def pause(self) -> None:
         """Mute, or the phone is gone: finish the current sentence."""
         if found := self._endpoint.stop():
-            self._add(found.audio, True, found.level)
+            self._add(found)
 
     def set_lang(self, lang: str) -> None:
         """Call this before the room learns about it, so that the current sentence ends under the old language."""
@@ -77,14 +79,15 @@ class Voice:
             self._task.cancel()
             self._task = asyncio.create_task(self._play())
 
-    def _add(self, audio: bytes, ended: bool, level: float | None) -> None:
+    def _add(self, found: Found) -> None:
         sentence = self._waiting[-1] if self._waiting else None
         if sentence is None or sentence.ended:
             return  # it was given up while the person was still speaking
-        sentence.audio += audio
-        if ended:
+        sentence.audio += found.audio
+        if found.ended:
             sentence.ended = True
-            sentence.segment.level = level
+            sentence.segment.level = found.level
+            self._ended(sentence.segment, found.quiet)
             sentence.deadline = asyncio.get_running_loop().time() + FINAL_TIMEOUT
         self._wake.set()
 
@@ -139,8 +142,9 @@ class Voice:
                 await self._drop_stream()
 
     async def _failed(self, kind: str) -> None:
-        log.warning("recognition: %s", kind)
-        self._report(kind)
+        if kind in PERMANENT or self._failures:  # one hiccup, repaired at once, is nobody's business
+            log.warning("recognition: %s", kind)
+            self._report(kind)
         await self._drop_stream()
         if kind in PERMANENT:
             while self._waiting:

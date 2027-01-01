@@ -20,6 +20,7 @@ from .config import Config, load_env_file
 from .protocol import MAX_MESSAGE
 from .server import Hub, create_app
 from .stt.base import Recognizer
+from .timing import Timing
 from .translate.base import Translator
 
 SETUP_PROBLEM = 2
@@ -29,8 +30,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="ai-live-interpreter", description="Live captions between languages, on people's phones.")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--tunnel", choices=["none"], default="none", help="none: this computer only")
-    parser.add_argument("--stt", choices=["fake"], default="fake", help="speech recognition; fake plays a script")
-    parser.add_argument("--translator", choices=["fake"], default="fake", help="fake only marks the text")
+    parser.add_argument("--stt", choices=["elevenlabs", "fake"], default="elevenlabs", help="speech recognition; fake plays a script")
+    parser.add_argument("--translator", choices=["anthropic", "fake"], default="anthropic", help="fake only marks the text")
+    parser.add_argument("--data-dir", help="write times and error codes of every step to a new folder here; never what was said")
     parser.add_argument("--ui-language", choices=["en", "zh-TW"], default="en", help="language of the host page")
     parser.add_argument("--no-browser", action="store_true", help="don't open the host page")
     parser.add_argument("--version", action="version", version=__version__)
@@ -38,12 +40,20 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def make_recognizer(config: Config) -> Recognizer:
+    if config.stt == "elevenlabs":
+        from .stt.elevenlabs import ElevenLabs
+
+        return ElevenLabs(config.stt_key)
     from .stt.fake import FakeRecognizer
 
     return FakeRecognizer()
 
 
 def make_translator(config: Config) -> Translator:
+    if config.translator == "anthropic":
+        from .translate.anthropic import Claude
+
+        return Claude(config.anthropic_key, config.translate_model)
     from .translate.fake import FakeTranslator
 
     return FakeTranslator()
@@ -60,8 +70,9 @@ def port_is_free(port: int) -> bool:
     return True
 
 
-async def run(config: Config, open_browser: bool) -> int:
-    hub = Hub(config, make_recognizer(config), make_translator(config))
+async def run(config: Config, open_browser: bool, data_dir: str | None = None) -> int:
+    timing = Timing(data_dir)
+    hub = Hub(config, make_recognizer(config), make_translator(config), timing)
     server = uvicorn.Server(uvicorn.Config(create_app(hub), host="127.0.0.1", port=config.port, log_level="warning", access_log=False,
                                            ws="websockets-sansio", ws_max_size=MAX_MESSAGE + 1024, timeout_graceful_shutdown=3))
     server.install_signal_handlers = lambda: None  # older and newer uvicorn: we stop it ourselves, after saying goodbye
@@ -86,6 +97,7 @@ async def run(config: Config, open_browser: bool) -> int:
     await hub.close()
     server.should_exit = True
     await serving
+    timing.close()
     return 0
 
 
@@ -102,7 +114,7 @@ def main(argv: list[str] | None = None) -> None:
     if not port_is_free(config.port):
         print(f"Port {config.port} is already in use. Choose another one with --port.", file=sys.stderr)
         sys.exit(SETUP_PROBLEM)
-    sys.exit(asyncio.run(run(config, not args.no_browser)))
+    sys.exit(asyncio.run(run(config, not args.no_browser, args.data_dir)))
 
 
 if __name__ == "__main__":

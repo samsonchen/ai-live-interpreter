@@ -37,7 +37,7 @@ def sentences(endpoint, sound, piece=3200):
 
 
 def test_finds_sentences_at_any_sensitivity():
-    for quiet, loud in ((-70, -25), (-60, -40), (-45, -22)):
+    for quiet, loud in ((-70, -25), (-60, -40), (-45, -22), (-90, -60)):
         found, kept = sentences(Endpointer(), noise(2, quiet) + speech(2, loud) + noise(0.3, quiet) + speech(1, loud) + noise(2, quiet)
                                 + speech(1, loud) + noise(1, quiet))
         assert len(found) == 2, (quiet, loud, found)
@@ -147,7 +147,7 @@ def test_sentences_reach_the_room_in_order(virtual):
 
 def test_broken_connection_loses_nothing(virtual):
     async def go():
-        for trouble in (["break"], ["close"], ["refuse:" + UNAVAILABLE, "break"]):
+        for trouble in (["break"], ["close"], ["refuse:" + UNAVAILABLE, "refuse:" + UNAVAILABLE]):
             provider = FakeProvider(*trouble)
             room, _, problems, voice = setup(provider)
             await say(voice, noise(1) + speech(4) + noise(3))
@@ -157,7 +157,7 @@ def test_broken_connection_loses_nothing(virtual):
             await say(second, sound)
             assert room.segments[0].state == COMMITTED
             assert abs(len(room.segments[0].text) - len(other.segments[0].text)) <= 1
-            assert UNAVAILABLE in problems and problems[-1] is None
+            assert (UNAVAILABLE in problems) == (len(trouble) > 1) and problems[-1] is None
             await voice.close()
             await second.close()
 

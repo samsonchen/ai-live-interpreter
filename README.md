@@ -1,2 +1,39 @@
 # ai-live-interpreter
-An open-source AI simultaneous interpreter for real-time speech translation and live captions.
+
+Live captions between languages. People open a page on their phones, choose their language and talk. Everyone reads what
+the others say in their own language.
+
+The program runs on the host's own computer. It uses ElevenLabs for speech recognition and the Claude API for translation.
+Chinese is always Traditional Chinese.
+
+**It is still being built.** At the moment it works only in browser windows on the host's own computer. Joining from phones
+by QR code comes later.
+
+## Try it
+
+You need [uv](https://docs.astral.sh/uv/), an ElevenLabs API key and a Claude API key.
+
+```bash
+cp .env.example .env     # then write your keys into .env
+uv run ai-live-interpreter
+```
+
+The host page opens in your browser. Choose **Open the join page** in two windows, and a different language in each.
+
+Without keys, this plays a script instead:
+
+```bash
+uv run ai-live-interpreter --stt fake --translator fake
+```
+
+## Privacy
+
+What people say is sent to ElevenLabs and Anthropic. The program never saves sound, and keeps text only in memory until it
+stops.
+
+## More
+
+- [Design](docs/design.md), [decisions](docs/decisions.md) and [plan](docs/plan.md)
+- [Measurements](docs/m0-results.md)
+- [Setting up local speech recognition with Qwen3-ASR](docs/local-qwen3-asr.md)
+  ([繁體中文](docs/local-qwen3-asr.zh-TW.md)); the program can't use it yet

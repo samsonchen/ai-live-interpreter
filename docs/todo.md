@@ -1,0 +1,27 @@
+# Open work
+
+## To try on real phones (Samson)
+
+Needs a tunnel (M5 or gate G1), because phones allow the microphone only on HTTPS pages.
+
+- [ ] iPhone Safari and Android Chrome: join, read your own speech live, change the microphone during a sentence, reload
+  and find the same microphone, screen on for 30 minutes (M2).
+- [ ] Is automatic gain really off? The program writes the setting that each phone reports to its log (G5).
+- [ ] Lock the phone, or switch apps, and come back: does the microphone start again?
+- [ ] Three phones with three languages (M3).
+
+## To settle by measuring
+
+- [ ] Sentence ends: 0.6 s of quiet and 8 dB over the noise, with real phones, distances and background noise. On the 150
+  recordings of M0 no sentence was missed; 32 were divided at a pause.
+- [ ] Noise suppression in the browser is on. Is off better?
+- [ ] Language detection (G4).
+
+## Other systems
+
+- [ ] Windows and Linux: unit tests, start, Ctrl-C leaves nothing behind.
+
+## Later
+
+- [ ] Have a fluent person check the page text in Japanese, Korean, Indonesian, Vietnamese, Spanish and German.
+- [ ] A faster local translation model. Gemma 4 misses the target of 2 s.

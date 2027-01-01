@@ -89,7 +89,8 @@ class Pipeline:
     def _open(self, person: Person) -> None:
         if person.id not in self.voices and self.problems["stt"] not in PERMANENT:
             self.voices[person.id] = Voice(
-                self.recognizer, person.lang, lambda: self._start(person), self._heard, lambda kind: self._report("stt", kind)
+                self.recognizer, person.lang, lambda: self._start(person), self._heard, lambda kind: self._report("stt", kind),
+                lambda segment, quiet: self.timing(what="ended", segment=segment.id, quiet=quiet),
             )
 
     def _quiet(self, person: Person) -> None:
