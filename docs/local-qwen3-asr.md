@@ -5,23 +5,23 @@
 This guide turns a computer with an NVIDIA GPU into a speech recognition server. Speech is then recognized on your own
 computer, with no cloud recognition service and no cost per hour.
 
-> **Status:** written from the vLLM and Qwen documentation and source code. Nobody has run these steps on a GPU computer
-> for this project yet. ai-live-interpreter itself is not built yet either, so step 7 is for later.
+> **Status:** steps 2 to 5 were tested on an NVIDIA DGX Spark with Linux. Windows, separate GPU cards and step 6 have not been
+> tested. ai-live-interpreter itself is not built yet, so step 7 is for later.
 
 ## What you need
 
 - A computer with an **NVIDIA GPU**, running **Linux**, or **Windows with WSL**. vLLM, the server program, doesn't run
   directly on Windows, and this guide doesn't cover running the server on a Mac.
-- **GPU memory:** the 1.7B model is about 4 GB before working memory. 8 GB free is our estimate, not a published
-  requirement.
-- About 30 GB of free disk space (also an estimate) and an internet connection for the first start.
+- **Memory:** on a DGX Spark, where the GPU shares the computer's memory, keep at least 15 GB free for the 1.7B model, or
+  12 GB for the 0.6B model. For a separate GPU card, 8 GB free is our estimate; we have not tested one.
+- About 30 GB of free disk space and an internet connection for the first start.
 
 ai-live-interpreter can run on this computer or on another one in the same network, such as a Mac.
 
 | Model | Choose it when |
 |---|---|
 | `Qwen/Qwen3-ASR-1.7B` | Normal choice. More accurate. |
-| `Qwen/Qwen3-ASR-0.6B` | The GPU is small, or must also run the translation model. |
+| `Qwen/Qwen3-ASR-0.6B` | Memory is short. Faster, but it made clearly more mistakes in Japanese in our test. |
 
 Both list Chinese, Japanese, English, Korean, Indonesian, Vietnamese, Spanish and German.
 
@@ -43,7 +43,8 @@ Check that the GPU is visible:
 nvidia-smi
 ```
 
-You should see the GPU's name and its memory. If not, fix the driver before going on.
+You should see the GPU's name. If not, fix the driver before going on. On a DGX Spark, the memory shows as
+`Not Supported`, which is normal. Use `free -g` to see how much is available.
 
 ## 2. Install vLLM
 
@@ -62,7 +63,7 @@ uv pip install "vllm[audio]" --torch-backend=auto
 vllm download-kernels
 ```
 
-`[audio]` is needed. Without it, the server can't read sound.
+`[audio]` is needed. Without it, the server can't read sound. This step takes about 5 minutes on a fast connection.
 
 ## 3. Create a key
 
@@ -90,21 +91,35 @@ set -a; source server.env; set +a
 exec vllm serve Qwen/Qwen3-ASR-1.7B \
   --host "${ASR_HOST:-127.0.0.1}" \
   --port 8001 \
-  --gpu-memory-utilization 0.5
+  --gpu-memory-utilization "${ASR_MEM:-0.5}" \
+  --max-model-len 4096 \
+  --max-num-seqs 16
 EOF
 chmod +x ~/qwen3-asr/start.sh
 ```
 
-Start it:
+Start it.
 
-```bash
-~/qwen3-asr/start.sh
-```
+- **Separate GPU card:**
 
-The first start downloads the model, so it takes longer. The server is ready when you see `Application startup complete`.
+  ```bash
+  ~/qwen3-asr/start.sh
+  ```
+
+  vLLM then uses half of the card's memory and leaves the rest for a translation model. On a card with 8 GB, start it with
+  `ASR_MEM=0.8 ~/qwen3-asr/start.sh`.
+
+- **DGX Spark, or another computer where the GPU shares the main memory:**
+
+  ```bash
+  ASR_MEM=0.08 ~/qwen3-asr/start.sh
+  ```
+
+  The number is a share of **all** memory, including what other programs already use, so a large value can make the
+  computer run out. Check `free -g` first.
+
+The first start downloads the model, so it takes longer. After that, it takes about a minute. The server is ready when you see `Application startup complete`.
 Leave this window open. To stop the server, press **Ctrl+C**.
-
-`0.5` lets vLLM use half of the GPU's memory and leaves the rest for a translation model. On a GPU with 8 GB, use `0.8`.
 
 ## 5. Test it on the same computer
 
@@ -140,6 +155,8 @@ on the same network. Never open this port to the internet.
    ```bash
    ASR_HOST=0.0.0.0 ~/qwen3-asr/start.sh
    ```
+
+   If you used `ASR_MEM` in step 4, put it in front here too.
 
 2. Allow the port, only for the computer that runs ai-live-interpreter. Replace `192.168.1.10` with its address.
 
@@ -196,7 +213,8 @@ Then start ai-live-interpreter with `--stt local`.
 |---|---|
 | `nvidia-smi` is not found or shows no GPU | Install the NVIDIA driver again and restart. On Windows, install it in Windows, then run `wsl --shutdown`. |
 | The server says the NVIDIA driver is too old | Install the current driver. |
-| `CUDA out of memory`, or not enough memory for the cache | Close other programs that use the GPU. Then raise `0.5` in `start.sh` if memory is free, or use `Qwen/Qwen3-ASR-0.6B`. |
+| `the provided PTX was compiled with an unsupported toolchain` | In `start.sh`, add a space and `\` after `--max-num-seqs 16`, then these two lines: `--attention-backend FLASHINFER \` and `--mm-encoder-attn-backend TORCH_SDPA`. This was needed on our DGX Spark. |
+| `CUDA out of memory`, or not enough memory for the cache | Close other programs that use the GPU. If memory is free, start with a slightly larger `ASR_MEM`. Otherwise use `Qwen/Qwen3-ASR-0.6B`. |
 | An error about a missing sound library | Run `uv pip install "vllm[audio]" --torch-backend=auto` again, with the environment active. |
 | `401` or `Unauthorized` in step 5 | Run the command inside `~/qwen3-asr`. If you made a new key, restart the server. |
 | `The model ... does not exist` | The model name must match `start.sh` exactly. |

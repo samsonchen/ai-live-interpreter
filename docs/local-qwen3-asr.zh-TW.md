@@ -4,21 +4,21 @@
 
 這份說明會把一台有 NVIDIA 顯示卡的電腦變成語音辨識伺服器。之後語音就在自己的電腦上辨識，不需要雲端辨識服務，也沒有按小時計算的費用。
 
-> **目前狀態：** 內容根據 vLLM 和 Qwen 的文件與原始碼寫成，這個專案還沒有人在有顯示卡的電腦上實際做過一遍。ai-live-interpreter
+> **目前狀態：** 步驟 2 到 5 已經在執行 Linux 的 NVIDIA DGX Spark 上測試過。Windows、獨立顯示卡和步驟 6 還沒有測試。ai-live-interpreter
 > 本身也還沒完成，所以步驟 7 要等之後才用得到。
 
 ## 需要準備什麼
 
 - 一台有 **NVIDIA 顯示卡**的電腦，系統是 **Linux**，或是 **Windows 加上 WSL**。伺服器程式 vLLM 不能直接在 Windows 上執行；這份說明也不包含在 Mac 上架設伺服器。
-- **顯示卡記憶體：** 1.7B 模型本身約 4 GB，執行時還需要更多。建議有 8 GB 可用，這是我們的估計，不是官方公布的需求。
-- 約 30 GB 的可用磁碟空間（也是估計），第一次啟動時需要網路。
+- **記憶體：** DGX Spark 的顯示晶片和電腦共用記憶體，1.7B 模型請至少保留 15 GB 可用，0.6B 模型至少 12 GB。獨立顯示卡估計需要 8 GB 可用，這一項我們還沒有測試。
+- 約 30 GB 的可用磁碟空間，第一次啟動時需要網路。
 
 ai-live-interpreter 可以在這台電腦上執行，也可以在同一個網路裡的另一台電腦上執行，例如 Mac。
 
 | 模型 | 什麼時候選它 |
 |---|---|
 | `Qwen/Qwen3-ASR-1.7B` | 一般情況。比較準確。 |
-| `Qwen/Qwen3-ASR-0.6B` | 顯示卡記憶體較小，或同一張卡還要執行翻譯模型。 |
+| `Qwen/Qwen3-ASR-0.6B` | 記憶體不足時。速度較快，但在我們的測試中，日文的錯誤明顯較多。 |
 
 兩個模型都支援中文、日文、英文、韓文、印尼文、越南文、西班牙文和德文。
 
@@ -40,7 +40,7 @@ wsl --install -d Ubuntu
 nvidia-smi
 ```
 
-畫面上應該會有顯示卡的名稱和記憶體。如果沒有，請先處理好驅動程式再繼續。
+畫面上應該會有顯示卡的名稱。如果沒有，請先處理好驅動程式再繼續。在 DGX Spark 上，記憶體會顯示 `Not Supported`，這是正常的，請用 `free -g` 查看可用的記憶體。
 
 ## 2. 安裝 vLLM
 
@@ -59,7 +59,7 @@ uv pip install "vllm[audio]" --torch-backend=auto
 vllm download-kernels
 ```
 
-`[audio]` 不能省略，少了它，伺服器無法讀取聲音。
+`[audio]` 不能省略，少了它，伺服器無法讀取聲音。網路速度快的話，這一步大約需要 5 分鐘。
 
 ## 3. 建立金鑰
 
@@ -86,20 +86,32 @@ set -a; source server.env; set +a
 exec vllm serve Qwen/Qwen3-ASR-1.7B \
   --host "${ASR_HOST:-127.0.0.1}" \
   --port 8001 \
-  --gpu-memory-utilization 0.5
+  --gpu-memory-utilization "${ASR_MEM:-0.5}" \
+  --max-model-len 4096 \
+  --max-num-seqs 16
 EOF
 chmod +x ~/qwen3-asr/start.sh
 ```
 
-啟動：
+啟動伺服器。
 
-```bash
-~/qwen3-asr/start.sh
-```
+- **獨立顯示卡：**
 
-第一次啟動會下載模型，需要比較久。看到 `Application startup complete` 就表示準備好了。請讓這個視窗開著。要停止伺服器時，按 **Ctrl+C**。
+  ```bash
+  ~/qwen3-asr/start.sh
+  ```
 
-`0.5` 表示 vLLM 可以使用一半的顯示卡記憶體，其餘留給翻譯模型。如果顯示卡只有 8 GB，請改成 `0.8`。
+  這樣 vLLM 會使用顯示卡一半的記憶體，其餘留給翻譯模型。如果顯示卡只有 8 GB，請改用 `ASR_MEM=0.8 ~/qwen3-asr/start.sh` 啟動。
+
+- **DGX Spark，或其他顯示晶片和電腦共用記憶體的機器：**
+
+  ```bash
+  ASR_MEM=0.08 ~/qwen3-asr/start.sh
+  ```
+
+  這個數字是占**全部**記憶體的比例，包含其他程式已經用掉的部分，所以設得太大可能會讓整台電腦的記憶體不足。請先用 `free -g` 確認。
+
+第一次啟動會下載模型，需要比較久；之後大約一分鐘。看到 `Application startup complete` 就表示準備好了。請讓這個視窗開著。要停止伺服器時，按 **Ctrl+C**。
 
 ## 5. 在同一台電腦上測試
 
@@ -132,6 +144,8 @@ time curl -sS -H @auth-header.txt \
    ```bash
    ASR_HOST=0.0.0.0 ~/qwen3-asr/start.sh
    ```
+
+   如果步驟 4 用了 `ASR_MEM`，這裡也要加在前面。
 
 2. 開放連接埠，而且只開放給執行 ai-live-interpreter 的電腦。請把 `192.168.1.10` 換成那台電腦的位址。
 
@@ -187,7 +201,8 @@ AI_INTERPRETER_LOCAL_STT_API_KEY=
 |---|---|
 | 找不到 `nvidia-smi`，或沒有顯示顯示卡 | 重新安裝 NVIDIA 驅動程式並重新開機。Windows 請裝在 Windows 裡，再執行 `wsl --shutdown`。 |
 | 伺服器說 NVIDIA 驅動程式太舊 | 安裝目前的驅動程式。 |
-| 出現 `CUDA out of memory`，或快取記憶體不足 | 關掉其他使用顯示卡的程式。如果還有可用記憶體，調高 `start.sh` 裡的 `0.5`；否則改用 `Qwen/Qwen3-ASR-0.6B`。 |
+| 出現 `the provided PTX was compiled with an unsupported toolchain` | 在 `start.sh` 的 `--max-num-seqs 16` 後面加上空格和 `\`，再加入這兩行：`--attention-backend FLASHINFER \` 和 `--mm-encoder-attn-backend TORCH_SDPA`。我們的 DGX Spark 需要這樣設定。 |
+| 出現 `CUDA out of memory`，或快取記憶體不足 | 關掉其他使用顯示卡的程式。如果還有可用記憶體，用稍大的 `ASR_MEM` 啟動；否則改用 `Qwen/Qwen3-ASR-0.6B`。 |
 | 出現缺少聲音函式庫的錯誤 | 在環境啟用的狀態下，再執行一次 `uv pip install "vllm[audio]" --torch-backend=auto`。 |
 | 步驟 5 出現 `401` 或 `Unauthorized` | 確認是在 `~/qwen3-asr` 裡執行。如果重新產生過金鑰，請重新啟動伺服器。 |
 | 出現 `The model ... does not exist` | 模型名稱必須和 `start.sh` 裡的完全相同。 |

@@ -230,7 +230,9 @@ provider's message format.
 
 First provider: **ElevenLabs Scribe v3 Live** (`scribe_v3_live`) through
 `wss://api.elevenlabs.io/v1/speech-to-text/realtime`, from the host only. Starting settings **(M0)**:
-`audio_format=pcm_16000`, `commit_strategy=vad`, `include_language_detection=true`, `include_timestamps=true`.
+`audio_format=pcm_16000`, `commit_strategy=manual`, `include_language_detection=true`, `include_timestamps=true`.
+`stt/endpoint.py` decides when a sentence ends, as for local recognition: ElevenLabs' own default waits 1.5 s, and a
+shorter wait split sentences ([results](m0-results.md)).
 
 The first version ships one cloud recognizer. ElevenLabs is measured first (decision D18). Soniox (`stt-rt-v6`) costs
 about half and lists all eight languages, so it is the one to try next if price matters or ElevenLabs fails a gate.
@@ -269,7 +271,8 @@ audio. Core makes it live (`stt/local.py`):
 - `stt/endpoint.py` finds where speech starts and ends. Silence is never sent, because recognizers may invent text for it.
 - While someone is speaking, Core sends the sentence **so far** about every 0.5 s **(M0)** and shows the answer as
   partial text. Only one call at a time for each microphone; if one is slow, the next takes the newest audio.
-- When the sentence ends, Core sends all of it once more. That answer is the final text. Very long speech is closed at
+- When the sentence ends, Core sends all of it once more, without waiting for a partial call still running. That answer
+  is the final text. Very long speech is closed at
   a pause or after 20 s **(M0)**.
 
 First model to try: Qwen3-ASR-1.7B on vLLM ([setup guide](local-qwen3-asr.md)). OpenAI's open Whisper models run on the
@@ -288,7 +291,7 @@ Differences from the cloud that Core must handle:
 - **No detected language.** vLLM removes it from the answer. Rely on script and loudness (§7.4). This is weaker for
   languages that share the Latin alphabet, so mute matters more.
 - **Limit:** the number of open microphones depends on the GPU, not on a plan. Repeated calls cost more GPU time than a
-  true stream. Measure it and set `max_open_mics`.
+  true stream. Measure it and set `max_open_mics`. Six microphones worked on a DGX Spark while nothing else used its GPU.
 
 #### One local model or two?
 
