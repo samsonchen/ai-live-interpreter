@@ -105,7 +105,8 @@ Two pull requests: translation first, then local recognition.
 **Tests:** scheduler with a fake clock (never two calls for one segment and language; an old answer never replaces a
 newer one; final always arrives); the prompt with instructions hidden in speech; provider errors; no Simplified Chinese
 in any output. For part 2: the adapter against a fake vLLM server; sentence ends on recorded silence, short pauses and
-very long speech; a provider without language detection or timestamps.
+very long speech; a provider without language detection or timestamps; for both
+local servers, a key that is set is sent, and no key works with a server that needs none.
 
 **Done when:** three phones in Chinese, Japanese and English hold a conversation within the targets with
 ElevenLabs and Claude, and the same conversation works with both models local (delay measured and written down; no

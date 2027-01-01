@@ -502,6 +502,9 @@ AI_INTERPRETER_HOST_KEY=               # empty: random on every start
 
 - Real environment variables win over `.env`. If the first two are empty, `ELEVENLABS_API_KEY` and `ANTHROPIC_API_KEY`
   from the real environment are used. Only `AI_INTERPRETER_*` lines are read from the file.
+- **Local servers:** the speech and translation servers each have their own key setting, in `.env` and in Console. A key
+  that is set is always sent as `Authorization: Bearer …`, even if the server doesn't ask for one. Without a key, no such
+  header is sent, and that is not an error.
 - Keys are never on a command line, in `settings.json`, in logs, in status lines, or sent to a phone. Provider errors
   are turned into our own codes before they are logged or shown.
 - `.env` is already in `.gitignore`. A test checks that it stays ignored, and that `.env.example` has no values.
