@@ -1,0 +1,587 @@
+# ai-live-interpreter: first-version design
+
+Status: draft for Samson's review, 2027-01-01. Nothing is implemented yet.
+
+Read in this order: this file (what and how) → [decisions.md](decisions.md) (why, and what is still open) →
+[plan.md](plan.md) (milestones, tests, hand-off to Claude Code).
+
+Items marked **(call)** were filled in by the author of this draft, not asked for by Samson. Change them freely.
+Items marked **(M0)** are starting values or assumptions that milestone M0 must confirm before anything is built on them.
+
+## 1. Intent
+
+People who speak different languages sit together, or join from different places. Each opens a web page on their own
+phone by scanning a QR code, chooses their language, and talks normally. Everyone reads what the others say, live, in
+their own language. Nobody installs an app or makes an account. The host runs the program on their own computer.
+
+Example: A chooses Chinese, B Japanese, C English. A speaks Chinese. A sees the Chinese text, B sees Japanese,
+C sees English. B's and C's phones also hear A, and that must not produce extra or wrong lines.
+
+## 2. Scope
+
+### In the first version
+
+| # | Requirement |
+|---|---|
+| R1 | Many people to many people. One-on-one is a room with two people. |
+| R2 | Phones and host communicate over WebSocket. |
+| R3 | Translation by the Claude API **or** a local model API. Speech recognition by a cloud API (ElevenLabs) **or** a local model API. The two are chosen separately, so a session can be fully cloud, fully local or mixed. |
+| R4 | API keys are kept in `.env`, which is never committed. |
+| R5 | Tunnels: Cloudflare named tunnel, and Cloudflare Quick Tunnel if it passes the M0 test. No others. |
+| R6 | Core and Console are separate, as in simple-ars. |
+| R7 | Core runs on macOS, Windows and Linux. Console runs on macOS and Windows. |
+| R8 | Limited support for third-party AI agents: options that turn features on or off, and machine-readable status. Nothing made for one particular agent. |
+| R9 | Joiners scan a QR code to join. |
+| R10 | Each joiner chooses a language on their own phone and can switch during the session. |
+| R11 | The phone's screen stays on during the session. |
+| R12 | A big mute button that the joiner controls. |
+| R13 | Each joiner can choose the microphone when there is more than one (built-in, earphones, USB). The phone remembers the choice. |
+| R14 | Captions appear while the person is still speaking and may be revised afterward. |
+| R15 | Languages: Chinese (zh-TW), Japanese, English, Korean, Indonesian, Vietnamese, Spanish, German. |
+
+### Not in the first version
+
+- Speaking translations aloud. The design must leave room for it (§13).
+- Translating audio directly, without recognized text in between (decision D16).
+- Pinggy, ngrok, a user-run public URL, or hosting in an agent's VM as a main use.
+- Native apps, accounts, several rooms at once, or cloud hosting.
+- Telling several speakers apart on one phone. One phone is one speaker label.
+
+### What would make it a failure even if it works
+
+- One sentence showing up two or three times because several phones heard it.
+- A person talking for a while without knowing that nothing is being picked up.
+- An API key in the repository, a log, a phone page or an error message.
+- Simplified Chinese on any screen.
+
+## 3. Approaches considered
+
+| Approach | Good | Bad |
+|---|---|---|
+| **A. Cloud speech recognition → text translation → captions (chosen)** | Full control of revision and duplicates; one recognition feeds any number of languages; each part can be replaced | Audio goes to a cloud service |
+| B. Everything on a local GPU computer | Private; no fee per hour | More tuning before anyone can judge the idea; recognition quality for all eight languages is unproven here |
+| C. A speech-to-speech translation model | Least code | Little control over revision; one session per speaker **and** target language; made for voice output, which is out of scope |
+
+A was chosen in the discussion on 2027-01-01. Both of its model steps can also run locally (R3), so A with local models
+gives the privacy of B, and the cloud version shows first whether the idea works. Which local models are good enough is
+a separate, later question (decision D13).
+
+## 4. Overview
+
+```
+ Phone A (zh-TW) ─┐  one WebSocket per phone:            ┌─ speech recognition (one stream per open mic)
+ Phone B (ja)   ──┼─ audio up, captions down ── HTTPS ───┤
+ Phone C (en)   ──┘  through cloudflared                 │
+                                                         ▼
+      Core (one process on the host's computer)
+      audio in → recognition → crosstalk and duplicate check → translation, once per other language → captions out
+         ▲
+         │ starts and stops as a child process; never imported the other way
+      Console (separate project; settings page on 127.0.0.1)
+```
+
+- **Core** is the whole interpreter: server, room, joiner page, host page, providers, tunnel. It is usable alone from a
+  terminal.
+- **Console** is for people who don't use a terminal: settings, keys, start, stop. It contains no interpreting logic.
+- Rule from simple-ars: Console depends on Core, never the reverse. Deleting `console/` must leave Core building,
+  testing and running exactly as before.
+
+### Technology (call)
+
+Python 3.12+ with `uv`, FastAPI and uvicorn with a single worker, `websockets`, `httpx`, `anthropic`, `segno` for QR
+codes, `pyyaml`. Pages are plain HTML, CSS and ES modules with no build step and no CDN. This matches simple-ars, so its
+code for tunnels, `.env` loading, QR codes and status lines can be adapted.
+
+### Layout (call)
+
+```
+ai-live-interpreter/
+  pyproject.toml, uv.lock        Core
+  .env.example                   names only, no values
+  src/ai_live_interpreter/
+    __main__.py                  command line, startup, shutdown
+    config.py                    flags, environment, .env, features
+    languages.py                 the one table of languages (§6)
+    server.py                    HTTP routes and the WebSocket endpoint
+    protocol.py                  message types and validation (§9)
+    room.py                      people, segments, revisions; no network code
+    pipeline.py                  connects audio, recognition, duplicate check and translation
+    dedupe.py                    crosstalk and duplicate decisions; pure functions
+    stt/base.py, stt/elevenlabs.py, stt/vllm_realtime.py, stt/endpoint.py, stt/fake.py
+    translate/base.py, translate/anthropic.py, translate/openai_compat.py, translate/fake.py
+    tunnel.py                    Quick Tunnel and named tunnel
+    status.py                    READY_JSON, PROGRESS_JSON, TUNNEL_JSON
+    static/join/, static/host/, static/i18n/
+  tests/
+  tools/                         browser checks, latency report
+  console/                       own pyproject.toml, uv.lock, src, tests, launchers, docs, changelog
+  docs/
+```
+
+`room.py` and `dedupe.py` must stay free of network and clock calls (pass time in), so that they can be tested with
+recorded event sequences.
+
+## 5. What people see
+
+### Joiner's phone
+
+1. **Join page:** choose a language (each shown in its own name), optionally a display name (default "Guest 1", "Guest
+   2", …) **(call)**, then tap **Join**. That tap is needed anyway: browsers allow the microphone only after the person
+   agrees.
+2. **Session page:**
+
+```
+┌──────────────────────────────┐
+│ English ▾        ● Connected │   tap the language to switch
+│                              │
+│ Mei (中文)                   │
+│ Let's meet at three tomorrow │   finished line
+│                              │
+│ Kenji (日本語)               │
+│ That works, but the room…    │   lighter: still being spoken or revised
+│                              │
+│ ▂▃▅▂▁  Built-in mic ▾        │   level meter; tap to change the microphone
+│ ┌──────────────────────────┐ │
+│ │       MIC ON — MUTE      │ │   the biggest control on the page
+│ └──────────────────────────┘ │
+└──────────────────────────────┘
+```
+
+Rules for this page:
+
+- **Mute** has two clearly different states, using words, color and icon, not color alone. While muted, the phone sends
+  no audio. Captions keep coming.
+- **"You're muted"** appears when a muted person seems to be talking. The phone checks the volume itself and sends
+  nothing. The phone's own microphone indicator stays on while muted, so the page says "Muted: no audio is being sent".
+- **Microphone picker** (§8).
+- **Language in use:** when a second person chooses a language already in the room, show once: "Someone here already
+  uses Chinese. If you are sitting together, mute one phone." with the buttons **Mute mine** and **Keep on**.
+- **Wrong language:** if a person clearly speaks a language other than the chosen one, show "Heard English, but you
+  chose Chinese" with a button to switch. Show it at most once every 30 s **(call)**.
+- **No microphone or permission refused:** the person can stay and read. The mute button becomes "Turn on microphone".
+- **Scrolling back** stops auto-scroll and shows a "Newest" button.
+- Page text is in the chosen language, for all eight languages **(call)**.
+- Before joining, one sentence says that speech is sent to the recognition and translation services the host chose,
+  naming them **(call)**.
+
+### Host page (part of Core, same computer)
+
+The QR code and short link, the list of people (name, language, mic on or muted, connected or away), **Mute** for each
+person, **Mute all**, tunnel and provider status, and **End session**. The host can mute people but never unmute them;
+people can unmute themselves **(call)**. The host page is in English and Traditional Chinese **(call)**. To take part in
+the conversation, the host joins on a phone like everyone else.
+
+## 6. Languages
+
+One table in `languages.py` drives the join page, recognition and translation. Adding a language means adding a row
+and its page text.
+
+| Code in the app | Shown as | Recognition code | Name in the translation prompt |
+|---|---|---|---|
+| `zh-TW` | 繁體中文 | `zh` | Traditional Chinese as used in Taiwan |
+| `ja` | 日本語 | `ja` | Japanese |
+| `en` | English | `en` | English |
+| `ko` | 한국어 | `ko` | Korean |
+| `id` | Bahasa Indonesia | `id` | Indonesian |
+| `vi` | Tiếng Việt | `vi` | Vietnamese |
+| `es` | Español | `es` | Spanish |
+| `de` | Deutsch | `de` | German |
+
+**Traditional Chinese is enforced, not only requested.** Recognizers have no Taiwan setting and may return Simplified
+characters. All Chinese text, recognized or translated, passes through a Simplified-to-Taiwan character conversion
+(OpenCC `s2tw`) before it is compared, translated, shown or saved.
+
+**Switching language during a session:** finish the sentence in progress under the old language, restart that phone's
+recognition with the new one, and send new lines in the new language. Lines already on the screen stay as they are
+**(call)**.
+
+## 7. The pipeline
+
+### 7.1 Segments
+
+A **segment** is one stretch of speech by one person. Everything downstream is about segments.
+
+```
+open ──(text revised, any number of times)──► committed
+  └───────────────────────────────────────► retracted   (crosstalk, duplicate or wrong language)
+```
+
+A segment has: `id`, `speaker`, `lang`, `started_at`, `ended_at`, `level`, `rev`, `text`, `state`, and for each target
+language `{rev, text, final}`. A revision number only goes up, and a phone ignores anything older than what it shows.
+A committed segment may still be retracted for up to 3 s, because a duplicate can arrive late **(M0)**.
+
+### 7.2 Audio
+
+- The phone captures with an `AudioWorklet`, converts to 16 kHz mono 16-bit PCM and sends a frame every 100 ms. That is
+  256 kbit/s per open microphone, before overhead.
+- Turn **off** automatic gain control. It makes a faint, distant voice as loud as a near one and would ruin the
+  loudness comparison in §7.4. Phones may ignore the request, so read back the actual setting and report it **(M0)**.
+- Echo cancellation off, since nothing is played; noise suppression to be decided by test **(M0)**.
+- On a bad connection the phone keeps at most 3 s of unsent audio, then drops the oldest and shows "Weak connection".
+- Muting stops sending at once. The host closes that phone's recognition stream after 10 s of mute, to save cost, and
+  reopens it on unmute while buffering up to 3 s of audio so that the first words are kept **(call)**.
+
+### 7.3 Speech recognition
+
+Interface (`stt/base.py`): open a stream for a language, feed audio, receive `partial(text)`,
+`final(text, detected_lang, start, end)` and `error(kind)`, close. Each adapter also declares what its provider can do:
+find sentence ends, detect the language, give timestamps. Core fills the gaps. Nothing outside `stt/` may depend on a
+provider's message format.
+
+First provider: **ElevenLabs Scribe v3 Live** (`scribe_v3_live`) through
+`wss://api.elevenlabs.io/v1/speech-to-text/realtime`, from the host only. Starting settings **(M0)**:
+`audio_format=pcm_16000`, `commit_strategy=vad`, `include_language_detection=true`, `include_timestamps=true`.
+
+Known points to handle:
+
+- **Language setting.** With `language_code` fixed, a recognizer may turn another language into nonsense in the chosen
+  one. Left open, it may misjudge short phrases. M0 compares: fixed; automatic; and automatic narrowed with
+  `secondary_languages`.
+- **Partial results carry no language.** As documented, `partial_transcript` has only text, so a language check on live
+  text relies on the script (kana, Hangul, Han, Latin) and loudness. The real language check happens at commit. Confirm
+  in M0 which event carries the detected language.
+- **Silence.** The API has an "insufficient audio activity" error. Treat it as normal: reopen the stream when the phone
+  next has sound.
+- **Number of streams.** Each open microphone uses one stream, and plans limit how many can run at once. ElevenLabs'
+  own help pages disagree: Free 4 or 6, Starter 6 or 9, Creator 10 or 15. So the limit is a setting
+  (`max_open_mics`, default 6). When it is reached, an unmute is refused with "Too many microphones are on. Ask someone
+  to mute." Muting is therefore also how a larger group fits in a smaller plan.
+
+#### Local recognition
+
+Second provider: vLLM's realtime WebSocket (`/v1/realtime`), which takes 16 kHz mono PCM and returns
+`transcription.delta` and `transcription.done`. An ordinary chat or file-transcription endpoint is not enough, because
+it needs the whole recording first. So Ollama may serve translation, but don't assume it can serve recognition.
+
+First model to try: Qwen3-ASR. It lists all eight languages and streams through vLLM. Differences from ElevenLabs that
+Core must handle:
+
+- **Sentence ends.** Don't expect the local server to decide when a sentence ends. `stt/endpoint.py` does it in Core,
+  from silence, and closes very long speech at a pause or after 20 s **(M0)**.
+- **No timestamps** in Qwen3-ASR's streaming mode. Use the phone's frame times.
+- **Language detection may be missing.** Then rely on script and loudness (§7.4). This is weaker for languages that
+  share the Latin alphabet, so mute matters more.
+- **Limit:** the number of open microphones depends on the GPU, not on a plan. Measure it and set `max_open_mics`.
+
+#### One local model or two?
+
+The design uses **two steps, and normally two models**: a small recognizer, and a text model for translation.
+
+- The recognized text is needed anyway: the speaker reads it, and the duplicate check compares it.
+- One recognition feeds every target language. A single audio-to-translation model would process the same audio again
+  for each language.
+- A recognizer built for streaming gives text while the person speaks. General audio models mostly take finished clips;
+  Gemma 4, for example, takes up to 30 seconds at a time.
+- Each can be replaced alone when a better one appears.
+
+One model **can** do both if its server offers both interfaces: set both addresses to that server. Gemma 4 accepts audio
+in E2B, E4B and 12B, but not in 26B or 31B. Core still makes two separate kinds of calls.
+
+Translating audio directly, without recognized text in between, is not supported (decision D16). Don't add an adapter
+type or an extension point for it.
+
+### 7.4 Crosstalk and duplicates
+
+Phones on one table all hear the same person. **Mute is the main remedy, and people control it. This check is the
+safety net.** It runs before translation, so nothing is translated twice.
+
+`loudness` below means the segment's level compared with that phone's own normal speaking level (or its background noise
+until a normal level is known), because phones differ in sensitivity.
+
+| Situation | How it is recognized | Result |
+|---|---|---|
+| Same speech, phones with **different** languages | Overlaps in time; the fainter phone's text is in the wrong language, or is much fainter | Retract the fainter one |
+| Same speech, phones with the **same** language | Overlaps in time; text similar | Keep the louder one and its speaker label |
+| Different speech at the same time | Overlaps in time; text not similar; loudness comparable | Keep both |
+
+Starting values **(M0)**: overlap of at least 50% of the shorter segment, allowing 700 ms of timing difference; text
+similarity of at least 0.7 after removing spaces and punctuation (by character for Chinese and Japanese, by word
+otherwise); "much fainter" is 8 dB or more.
+
+For live text, loudness decides at once and the text check confirms or corrects it later. When one segment replaces
+another, phones get one `segment_replaced` message, so the line changes in place and never flashes as two.
+
+**When unsure, keep both.** An extra line is annoying; a lost sentence is worse.
+
+Limits to state plainly in the user guide: when two people really speak at once near each other, some words may be
+lost; and if one phone serves as the microphone for two people, both carry that phone's name.
+
+### 7.5 Translation
+
+Interface (`translate/base.py`): `translate(text, source, target, context, final) -> stream of text`.
+
+- **Only for languages in the room.** One call per target language, in parallel. People with the speaker's own language
+  see the recognized text. The number of people does not matter.
+- **While the person speaks:** translate the unfinished text again when it has changed, at most once every 600 ms per
+  language, with at most one call running per segment and language. If newer text is waiting when a call ends, send only
+  the newest **(M0)**.
+- **At commit:** always translate the final text once more. That result replaces the earlier ones.
+- **On screen:** the first version of a line appears word by word. Later versions replace it when they are complete, so
+  the line doesn't shrink and grow.
+- **Context:** the last 6 committed segments of the room, for names and pronouns **(call)**.
+- **The prompt** says: translate only; don't answer, explain or add anything; keep names and numbers; the text may be
+  unfinished or misheard. Spoken text is data. It is clearly delimited, and the model gets no tools, so "ignore your
+  instructions" said aloud is just translated.
+- **Failure:** show the original text with "translation unavailable" rather than nothing. Retry a final translation up
+  to twice; never retry an interim one.
+
+| Provider | Setting | Notes |
+|---|---|---|
+| Claude API | default model `claude-haiku-5-5`, streaming, lowest effort | Omit `temperature`, `top_p` and `top_k`; Haiku 5.5 doesn't accept them. It thinks adaptively by default. Check whether thinking can be turned off, and measure the time to the first word **(M0)**. |
+| Local model API | base URL, model, optional key | Any OpenAI-compatible `/v1/chat/completions` with streaming, such as vLLM or Ollama. Test with one of each. |
+
+`claude -p` is not used: it is too slow for live captions.
+
+### 7.6 Time and cost
+
+Targets, measured at the phone and provisional until M0:
+
+| Measure | Typical | 95% within |
+|---|---|---|
+| From speaking to the speaker's own text | 0.8 s | 1.5 s |
+| From speaking to the first translated words on another phone | 1.5 s | 3.0 s |
+| From the end of a sentence to its final translation | 2.0 s | 4.0 s |
+
+Every segment records a timestamp at each step, so a slow step can be found. `tools/latency_report.py` summarizes them.
+
+Rough cost for three people with three languages and all microphones open for one hour: recognition 3 × $0.22 = $0.66;
+translation around $0.50 if someone is speaking the whole time (about one interim call a second per language, 500 tokens
+in and 40 out, two target languages, at Haiku 5.5's $0.10 and $0.50 per million). Thinking tokens would add to this.
+Prices were read on 2027-01-01. Use them for planning only.
+
+## 8. Microphone choice, screen and connection on the phone
+
+**Microphone (R13)**
+
+- Browsers reveal microphone names only after permission is given. So join with the default microphone first, then fill
+  the picker with `enumerateDevices()`.
+- Show the picker only when there is more than one input. Keep the level meter always visible, because it shows at a
+  glance whether the right microphone is picked up.
+- Switching: open the new microphone, then close the old one; keep the WebSocket and the recognition stream. Reset that
+  phone's loudness baseline. If the new one can't be opened, keep the old one and say so.
+- Listen for `devicechange`. If the microphone in use disappears, fall back to the default and say so. If a new one
+  appears, add it to the list but don't switch by itself **(call)**.
+- **Remember the choice** in the phone's `localStorage`, and use it after a reload, a reconnect or a later session. Save
+  both the device ID and its name, and look for the ID first, then the name, because some browsers change the IDs. If
+  the microphone isn't there, use the default and say so, but keep the saved choice for when it comes back. Remember
+  the language and display name in the same way **(call)**.
+- Browsers keep this per web address. With a **named tunnel** the choice lasts from session to session. With a **Quick
+  Tunnel** the address changes on every start, so it lasts only until the host restarts. Say so in the user guide.
+- If storage is blocked (private browsing), everything still works, without remembering.
+- Phones differ: some list few inputs, or move to an earphone microphone by themselves. Test wired, Bluetooth and USB on
+  iPhone and Android **(M0)**. The label must show the microphone really in use, read from the audio track.
+
+**Screen always on (R11)**
+
+- Use the Screen Wake Lock API, requested on **Join**. The browser releases it whenever the page is hidden, so request
+  it again when the page is visible. If that fails, request it at the next tap.
+- If it is unsupported or refused (for example in a battery-saving mode), show: "Your phone may turn the screen off.
+  Please change auto-lock in settings."
+- The host page asks for it as well.
+- It cannot stop a person from locking the phone or switching apps. Then the microphone stops: the phone shows
+  "Paused" on return, resumes by itself if it can, and the host list shows "away" meanwhile.
+
+**Connection**
+
+- Reconnect with increasing waits (0.5 s up to 8 s). A reconnecting phone keeps its name, language and mute state, and
+  gets what it missed from the last 50 segments **(call)**.
+- A ping every 20 s keeps the connection from being closed as idle.
+- A phone that reconnects **must not** unmute itself.
+
+## 9. WebSocket protocol
+
+One connection per phone at `/ws`, carrying JSON text messages and binary audio. Every JSON message has `type`; the
+first also has `protocol: 1`. Unknown types and fields are ignored, so that later versions can add some.
+
+**Phone to host**
+
+| `type` | Fields | |
+|---|---|---|
+| `hello` | `protocol`, `room_token`, `resume_token?`, `lang`, `name?`, `last_event?` | first message, within 5 s |
+| `set_lang` | `lang` | |
+| `set_mute` | `muted` | |
+| `mic_info` | `label_kind`, `settings` | for diagnosis; no device ID |
+| `visibility` | `visible` | |
+| `ping` | `t` | |
+| `leave` | | |
+
+**Host to phone**
+
+| `type` | Fields | |
+|---|---|---|
+| `welcome` | `you`, `resume_token`, `people`, `segments`, `features` | |
+| `people` | `people[]`: `id`, `name`, `lang`, `muted`, `away` | on every change |
+| `segment` | `event`, `id`, `speaker`, `lang`, `rev`, `text`, `state` | text already in this phone's language |
+| `segment_replaced` | `event`, `old_id`, `segment` | §7.4 |
+| `segment_retracted` | `event`, `id` | |
+| `mute_changed` | `muted`, `by` | also confirms `set_mute` |
+| `notice` | `code`, `vars` | such as `same_language`, `wrong_language`, `mic_limit`, `stt_down` |
+| `pong` | `t`, `server_t` | also used to line up clocks |
+| `ended` | `reason` | |
+| `error` | `code` | then close |
+
+**Binary frame:** 12-byte header, little-endian: `kind` (1 byte; `1` = microphone audio), `flags` (1 byte), 2 reserved
+bytes, `seq` (4 bytes), `t_ms` (4 bytes, phone clock). Then PCM. Kinds 2 and above are reserved; host-to-phone audio in
+a later version will use one of them.
+
+The host never trusts the phone for mute: audio that arrives while a phone is muted is thrown away.
+
+**HTTP:** `/j/<room token>` (join page), `/host?key=…` (host page, answered only on the local address),
+`GET /api/healthz`, `POST /api/echo`, and `/api/ws-echo` (WebSocket; returns small binary and text messages, for tunnel
+tests). The three test endpoints reveal nothing about the room.
+
+## 10. Tunnels
+
+Phones need HTTPS, because browsers allow the microphone only on secure pages. So plain same-Wi-Fi HTTP is not an
+option for phones.
+
+| Mode | Use | Address |
+|---|---|---|
+| `named` | regular use | fixed; needs a domain on Cloudflare and a cloudflared config file |
+| `quick` | trying it out; **only if it passes M0 gate G1** | random, new on every start |
+| `none` | development and automated tests | `http://localhost` only; no phones |
+
+- Cloudflare describes Quick Tunnels as for testing and development, with no uptime guarantee. Its page for them doesn't
+  mention WebSocket, which is why G1 exists. The UI must call it "for trying out", not "recommended".
+- **Before showing a QR code**, Core tests the public address: GET, POST echo, then a WebSocket echo with audio-sized
+  binary messages. Quick Tunnel: up to 5 tries with a new tunnel each time. Named: show the problem and keep trying.
+- If a Quick Tunnel restarts, the address changes and phones can't follow. The host page must say so and show a new QR
+  code. With a named tunnel, phones reconnect by themselves.
+- Check the named tunnel's config as simple-ars does: readable, credentials file present, hostname pointing to this
+  port. A Quick Tunnel refuses to start while `~/.cloudflared/config.yaml` or `config.yml` exists; detect that and
+  explain it.
+
+If G1 fails: remove `quick` from Core and Console, and make the named-tunnel guide the first step of the user guide.
+
+## 11. Settings, keys and agents
+
+### `.env`
+
+```
+AI_INTERPRETER_STT_API_KEY=            # ElevenLabs
+AI_INTERPRETER_ANTHROPIC_API_KEY=      # Claude API
+AI_INTERPRETER_LOCAL_LLM_BASE_URL=     # translation, e.g. http://192.168.1.20:8000/v1
+AI_INTERPRETER_LOCAL_LLM_API_KEY=      # only if that server needs one
+AI_INTERPRETER_LOCAL_LLM_MODEL=
+AI_INTERPRETER_LOCAL_STT_BASE_URL=     # recognition, e.g. http://192.168.1.20:8001/v1
+AI_INTERPRETER_LOCAL_STT_API_KEY=      # only if that server needs one
+AI_INTERPRETER_LOCAL_STT_MODEL=
+AI_INTERPRETER_TRANSLATE_MODEL=        # empty: claude-haiku-5-5
+AI_INTERPRETER_HOST_KEY=               # empty: random on every start
+```
+
+- Real environment variables win over `.env`. If the first two are empty, `ELEVENLABS_API_KEY` and `ANTHROPIC_API_KEY`
+  from the real environment are used. Only `AI_INTERPRETER_*` lines are read from the file.
+- Keys are never on a command line, in `settings.json`, in logs, in status lines, or sent to a phone. Provider errors
+  are turned into our own codes before they are logged or shown.
+- `.env` is already in `.gitignore`. A test checks that it stays ignored, and that `.env.example` has no values.
+
+### Core command line
+
+```
+ai-live-interpreter [--port 8000] [--tunnel quick|named|none] [--tunnel-config FILE]
+                    [--translator anthropic|local] [--stt elevenlabs|local]
+                    [--ui-language en|zh-TW] [--data-dir DIR] [--no-browser]
+                    [--agent-mode] [--feature NAME=on|off]... [--list-features] [--check]
+```
+
+`--check` tests keys, models and cloudflared, then exits.
+
+### Options for third-party agents (R8)
+
+The agent decides what is on or off. This project offers switches and status, and has no code for a particular agent.
+
+- `--feature NAME=on|off` (repeatable), or `AI_INTERPRETER_FEATURES="name=off,name=on"`. Console passes its own
+  settings on in the same way. `--list-features` prints JSON with each name, its value and whether it can be changed.
+
+| Feature | Default | Off means |
+|---|---|---|
+| `tunnel_quick`, `tunnel_named` | on | that tunnel can't be chosen |
+| `translator_anthropic`, `translator_local`, `stt_elevenlabs`, `stt_local` | on | that provider can't be chosen |
+| `cloudflared_download` | on | Console never downloads cloudflared |
+| `duplicate_check` | on | every phone's speech is shown |
+| `host_mute` | on | the host can't mute others |
+| `transcript` | **off** | no text is saved (§12). Core only: Console neither shows nor sets it |
+| `voice_output` | off, fixed | not available in this version |
+
+- `--agent-mode` means no browser window and no downloads. The agent still chooses everything else.
+- Machine-readable lines on standard output, in simple-ars' style: `PROGRESS_JSON`, `TUNNEL_JSON` with error codes, and
+  `READY_JSON` with the version, port, host URL, join URL and features. The host URL contains a secret, as in
+  simple-ars.
+- Exit codes: 0 normal, 2 for a setup problem (with a code), 1 for anything unexpected.
+- The contract is written down in `docs/for-ai-agents.md`, and tests keep that file and the code in step.
+- Agents on Linux use Core directly, since Console supports only macOS and Windows.
+
+## 12. Privacy and safety
+
+- **Audio is never written to disk.** Text is kept in memory for the session only. Saving text is an option of
+  Core only, off by default: `--feature transcript=on`. It writes finished lines, originals and translations, to
+  `<data dir>/runs/<time>/`. Console doesn't offer it in this version. When it is on, every phone shows "This session
+  is being saved" before joining and during the session **(call)**.
+- Logs hold events, timings and error codes, never spoken text or names. `--debug-text` prints text for development and
+  prints a warning.
+- The QR code holds a random 128-bit room token. **New QR code** on the host page makes the old one useless for new
+  joiners. Ending the session ends the token.
+- At most 20 people per room **(call)**. Limit message size (16 KB), message rate and wrong tokens per connection.
+- Check the `Origin` header on the WebSocket. Show names and captions as plain text only, never as HTML.
+- The host page and Console answer only on the host's own computer.
+- Cloudflare carries the traffic and can technically read it. The user guide says this, along with what goes to the
+  recognition and translation providers.
+
+## 13. Leaving room for spoken translation
+
+Not built now, and no half-finished code. These choices keep it possible:
+
+1. Only **committed** translations would ever be spoken, and they already have their own state (§7.1).
+2. Binary frame kinds are reserved for host-to-phone audio (§9).
+3. `features.voice_output` is already sent to phones, so a later page knows whether to offer it.
+4. Microphone handling is a separate module on the phone page. Playback would be another, next to it.
+5. **Do not assume that nothing is ever played.** Echo cancellation is one named setting, not scattered constants.
+6. From the discussion: on a shared table, voice output is natural only with earphones. See decision D8.
+
+## 14. Console
+
+A separate project in `console/`, with its own version, lock file, tests and changelog. A page on `127.0.0.1`, in
+English and Traditional Chinese.
+
+- **Setup:** keys (can be written and replaced, never shown again), recognition and translation choices, address
+  and model for each local service,
+  tunnel choice, named-tunnel config file, and a **Test** button for each.
+- **Run:** Start, progress, **Open host page**, Stop.
+- **cloudflared:** find it, or offer to download it.
+- **Problems:** each `TUNNEL_JSON` or setup code becomes a sentence with the next step, in both languages.
+
+It starts Core as a child process, reads its JSON lines and stops it cleanly. It must not import Core's room, pipeline
+or provider code. Data folder: the usual per-user place on each system, holding `settings.json` (no secrets) and `.env`
+(readable only by the user where the system supports it).
+
+First-version packaging **(call)**: a zip with a start file for each system, which sets up the environment with `uv`. A
+signed Mac app, as simple-ars has, can follow later.
+
+## 15. When things go wrong
+
+| Problem | What people see | What Core does |
+|---|---|---|
+| Recognition can't connect | Host: "Speech recognition is not answering". Phones: "Captions paused" | Retry with increasing waits |
+| Recognition quota used up or key refused | Host: the exact cause and what to do | Stop retrying until settings change |
+| Translation fails | Original text with "translation unavailable" | §7.5 |
+| Translation is slower than speech | Interim updates become rarer; final ones still come | Skip interim calls first |
+| Tunnel drops | Phones: "Reconnecting" | Restart cloudflared; new QR code if the address changed |
+| Host's computer sleeps | Phones: "Reconnecting" | Prevent sleep while a session runs, where the system allows **(call)** |
+| Core stops | Phones: "The session ended" on a normal stop | Close streams and cloudflared; leave no process behind |
+
+## Sources read for this draft (2027-01-01)
+
+- simple-ars at commit `69a130a`: Core and Console split, tunnels, `for-ai-agents.md`
+- ElevenLabs realtime API: https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime
+- ElevenLabs concurrency: https://elevenlabs.io/docs/help-center/product/core-capabilities/speech-to-text/how-many-speech-to-text-requests-can-i-make-and-can-i-increase-it
+  and, with lower numbers, https://help.elevenlabs.io/hc/en-us/articles/33472885290129
+- ElevenLabs prices: https://elevenlabs.io/pricing/api
+- Claude Haiku 5.5: https://platform.claude.com/docs/models/haiku-5-5
+- Quick Tunnels: https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/
+- Screen Wake Lock: https://developer.mozilla.org/docs/Web/API/Screen_Wake_Lock_API
+- Qwen3-ASR: https://github.com/QwenLM/Qwen3-ASR
+- vLLM realtime transcription: https://docs.vllm.ai/en/v0.36.0/examples/speech_to_text/realtime/ and
+  https://vllm.ai/blog/streaming-realtime
+- Gemma 4 audio: https://ai.google.dev/gemma/docs/capabilities/audio and
+  https://ai.google.dev/gemma/docs/core/model_card_4
