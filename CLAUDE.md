@@ -117,8 +117,13 @@ offline, ask Samson to start it. Don't skip the test or report it as done.
 
 ## Git and releases
 
-- Work on a branch. **Commit each finished change without asking**, with a subject in plain words that makes sense to
-  someone who uses the program, because it becomes a changelog line.
-- **Push and open pull requests only when Samson says so**, except when another builder session needs the work: then
-  commit and push without asking.
-- **Never release.** Samson does that.
+- Work on a branch, except when sharing work between builder sessions. **Commit each finished change without asking**, with a subject in plain words that makes sense to
+  someone who uses the program, because the changelog is written from it.
+- **Push and open pull requests only when Samson says so**, except when work between builder sessions involves the
+  repository: then commit and push without asking, `main` included, so that the other session can get it.
+- **Never release.** Samson runs the release script.
+- **The changelog is a summary, not a commit list.** Don't add a line to `CHANGELOG.md` for each change. The release
+  script (`tools/release.py`, adapted from simple-ars) gives the commits since the last release to `claude -p`, which
+  merges the ones about the same thing into one bullet under New, Changed or Fixed and leaves out plan, test and tidy-up
+  commits. The full list stays folded below. Write by hand under `## Unreleased` only what commit subjects can't say
+  well. Console has its own script that works the same way.

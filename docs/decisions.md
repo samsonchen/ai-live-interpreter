@@ -22,6 +22,7 @@ Don't reopen a settled decision without asking Samson. Add new ones at the end w
 | D14 | Saving a session's text is a Core option, off by default. Console doesn't offer it for now. | |
 | D15 | The first Console release is a zip with a start file; a signed Mac app can come later | |
 | D16 | Recognition and translation are always two separate API connections, even when one model serves both. No direct audio-to-translation. | More flexible to configure. The recognized text is needed for the speaker's own captions and the duplicate check, and one recognition serves every language. |
+| D17 | The release script uses `claude -p` to summarize the commits into the changelog | One readable entry for each change, instead of many fragments about the same thing. D2 is only about live translation. |
 
 ## Open
 

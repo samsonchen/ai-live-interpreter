@@ -155,7 +155,10 @@ only the guide.
 
 - User guide in English and Traditional Chinese: quick start, named tunnel, where to put the phones, **when to mute**,
   earphone microphones, privacy, costs.
-- README, changelog, release steps.
+- README and release steps.
+- `tools/release.py`, and one for Console, adapted from simple-ars. `claude -p` summarizes the commits since the last
+  release, so several commits about one thing become one changelog bullet (decision D17). It shows the result and asks
+  before doing anything. `--dry-run` changes nothing, and `--no-ai`, or a failed call, gives the plain commit list.
 
 **Acceptance for the first release:**
 
