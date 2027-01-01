@@ -1,0 +1,29 @@
+/* Course Deck, light theme: one background, hairlines instead of shadows, accents with fixed meanings. */
+:root {
+  --page: #f7f6f3; --card: #ffffff; --raised: #efede9; --track: #e6e4df;
+  --hairline: #e0ddd7; --line: #c4c0b8;
+  --text: #111111; --body: #333333; --second: #5c5c5c; --muted: #6b6b6b;
+  --blue: #2c5ea8; --blue-dark: #1f4682; --red: #b04e2c; --amber: #f0d49e; --green: #2f7d60; --on-accent: #ffffff;
+  --radius-sm: 6px; --radius: 10px; --radius-lg: 14px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--page); color: var(--body); line-height: 1.5; -webkit-font-smoothing: antialiased;
+  font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+:lang(zh-TW) { font-family: system-ui, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+:lang(ja) { font-family: system-ui, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; }
+:lang(ko) { font-family: system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; word-break: keep-all; }
+[hidden] { display: none !important; }
+button, input { font: inherit; color: inherit; }
+button { min-height: 48px; padding: 0 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card);
+  color: var(--text); font-weight: 600; cursor: pointer; touch-action: manipulation; }
+button:hover { background: var(--raised); }
+button.primary { background: var(--blue); border-color: var(--blue); color: var(--on-accent); }
+button.primary:hover { background: var(--blue-dark); }
+button.danger { color: var(--red); border-color: var(--red); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+h1 { margin: 0; color: var(--text); font-size: 28px; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; }
+h2 { margin: 0; color: var(--text); font-size: 18px; font-weight: 700; }
+.small { font-size: 14px; color: var(--second); }

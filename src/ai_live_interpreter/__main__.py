@@ -1,0 +1,109 @@
+"""Command line, startup and shutdown."""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import contextlib
+import logging
+import os
+import signal
+import socket
+import sys
+import webbrowser
+from urllib.parse import quote
+
+import uvicorn
+
+from . import __version__
+from .config import Config, load_env_file
+from .protocol import MAX_MESSAGE
+from .server import Hub, create_app
+from .stt.base import Recognizer
+from .translate.base import Translator
+
+SETUP_PROBLEM = 2
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog="ai-live-interpreter", description="Live captions between languages, on people's phones.")
+    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--tunnel", choices=["none"], default="none", help="none: this computer only")
+    parser.add_argument("--stt", choices=["fake"], default="fake", help="speech recognition; fake plays a script")
+    parser.add_argument("--translator", choices=["fake"], default="fake", help="fake only marks the text")
+    parser.add_argument("--ui-language", choices=["en", "zh-TW"], default="en", help="language of the host page")
+    parser.add_argument("--no-browser", action="store_true", help="don't open the host page")
+    parser.add_argument("--version", action="version", version=__version__)
+    return parser.parse_args(argv)
+
+
+def make_recognizer(config: Config) -> Recognizer:
+    from .stt.fake import FakeRecognizer
+
+    return FakeRecognizer()
+
+
+def make_translator(config: Config) -> Translator:
+    from .translate.fake import FakeTranslator
+
+    return FakeTranslator()
+
+
+def port_is_free(port: int) -> bool:
+    with contextlib.closing(socket.socket()) as s:
+        if sys.platform != "win32":
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind(("127.0.0.1", port))
+        except OSError:
+            return False
+    return True
+
+
+async def run(config: Config, open_browser: bool) -> int:
+    hub = Hub(config, make_recognizer(config), make_translator(config))
+    server = uvicorn.Server(uvicorn.Config(create_app(hub), host="127.0.0.1", port=config.port, log_level="warning", access_log=False,
+                                           ws="websockets-sansio", ws_max_size=MAX_MESSAGE + 1024, timeout_graceful_shutdown=3))
+    server.install_signal_handlers = lambda: None  # older and newer uvicorn: we stop it ourselves, after saying goodbye
+    server.capture_signals = contextlib.nullcontext
+    loop = asyncio.get_running_loop()
+    for name in ("SIGINT", "SIGTERM"):
+        try:
+            loop.add_signal_handler(getattr(signal, name), hub.ended.set)
+        except NotImplementedError:  # Windows
+            signal.signal(getattr(signal, name), lambda *_: loop.call_soon_threadsafe(hub.ended.set))
+    serving = asyncio.create_task(server.serve())
+    while not server.started and not serving.done():
+        await asyncio.sleep(0.02)
+    if serving.done():
+        serving.result()
+        return 1
+    host_url = f"{hub.base_url}/host?key={quote(config.host_key, safe='')}"
+    print(f"ai-live-interpreter {__version__} is ready.\nHost page: {host_url}\nJoin page: {hub.join_url}\nPress Ctrl-C to stop.", flush=True)
+    if open_browser:
+        webbrowser.open(host_url)
+    await asyncio.wait({serving, asyncio.create_task(hub.ended.wait())}, return_when=asyncio.FIRST_COMPLETED)
+    await hub.close()
+    server.should_exit = True
+    await serving
+    return 0
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    for noisy in ("httpx", "httpcore", "anthropic", "websockets"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
+    load_env_file()
+    config = Config(port=args.port, stt=args.stt, translator=args.translator, ui_language=args.ui_language).read_environment(os.environ)
+    if missing := config.missing_keys():
+        print("Missing in .env or the environment: " + ", ".join(missing) + "\nCopy .env.example to .env and fill them in.", file=sys.stderr)
+        sys.exit(SETUP_PROBLEM)
+    if not port_is_free(config.port):
+        print(f"Port {config.port} is already in use. Choose another one with --port.", file=sys.stderr)
+        sys.exit(SETUP_PROBLEM)
+    sys.exit(asyncio.run(run(config, not args.no_browser)))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f7f6f3">
+<title>ai-live-interpreter</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/join/join.css">
+<script type="module" src="/static/join/main.js"></script>
+</head>
+<body>
+<main id="enter" hidden>
+  <h1 data-t="title"></h1>
+  <form id="form">
+    <fieldset>
+      <legend data-t="choose_language"></legend>
+      <div id="languages" class="languages"></div>
+    </fieldset>
+    <label for="name" data-t="your_name"></label>
+    <input id="name" maxlength="30" autocomplete="nickname" enterkeyhint="go">
+    <p class="small" id="privacy"></p>
+    <button class="primary big" id="join" data-t="join"></button>
+  </form>
+</main>
+
+<main id="session" hidden>
+  <header>
+    <button id="language" class="quiet"><span id="language-name"></span> <span aria-hidden="true">▾</span></button>
+    <span id="connection" role="status"></span>
+  </header>
+  <p id="banner" role="status" hidden></p>
+  <section id="captions" role="log" aria-live="off" tabindex="0">
+    <p id="empty" data-t="empty"></p>
+  </section>
+  <button id="newest" class="primary" data-t="newest" hidden></button>
+  <footer>
+    <p id="hint" role="status" hidden></p>
+    <div id="mic-row">
+      <meter id="level" min="0" max="1" value="0" aria-hidden="true"></meter>
+      <button id="mic" class="quiet"><span id="mic-name"></span> <span aria-hidden="true">▾</span></button>
+    </div>
+    <button id="mute">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path class="slash" d="M4 4l16 16"/></svg>
+      <span><strong id="mute-state"></strong><span id="mute-action"></span></span>
+    </button>
+  </footer>
+</main>
+
+<main id="over" hidden>
+  <h1 id="over-text"></h1>
+  <button class="primary big" id="again" data-t="join_again" hidden></button>
+</main>
+
+<dialog id="picker">
+  <h2 id="picker-title"></h2>
+  <div id="picker-list" class="list"></div>
+  <button id="picker-close" data-t="close"></button>
+</dialog>
+</body>
+</html>

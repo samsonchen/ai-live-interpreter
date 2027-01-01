@@ -1,0 +1,66 @@
+"""Settings: command line, environment and .env (docs/design.md §11). Keys come only from the environment or .env."""
+
+from __future__ import annotations
+
+import os
+import secrets
+from collections.abc import Mapping, MutableMapping
+from dataclasses import dataclass, field
+from pathlib import Path
+
+PREFIX = "AI_INTERPRETER_"
+
+
+def load_env_file(path: str | Path = ".env", environ: MutableMapping[str, str] | None = None) -> None:
+    """Put the AI_INTERPRETER_* lines of a .env file into the environment. What is already set there wins."""
+    environ = os.environ if environ is None else environ
+    try:
+        text = Path(path).read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        return
+    for line in text.splitlines():
+        name, equals, value = line.strip().removeprefix("export ").partition("=")
+        name, value = name.strip(), value.strip()
+        if not equals or not name.startswith(PREFIX):
+            continue
+        if value[:1] in ("'", '"') and value[0] in value[1:]:
+            value = value[1 : value.index(value[0], 1)]
+        elif value.startswith("#"):
+            value = ""
+        else:
+            value = value.split(" #")[0].strip()
+        if value and not environ.get(name):
+            environ[name] = value
+
+
+@dataclass
+class Config:
+    port: int = 8000
+    stt: str = "elevenlabs"
+    translator: str = "anthropic"
+    ui_language: str = "en"
+    translate_model: str = "claude-haiku-5-5"
+    max_open_mics: int = 6
+    stt_key: str = field(default="", repr=False)
+    anthropic_key: str = field(default="", repr=False)
+    host_key: str = field(default_factory=lambda: secrets.token_urlsafe(16), repr=False)
+    room_token: str = field(default_factory=lambda: secrets.token_urlsafe(16), repr=False)
+
+    def read_environment(self, env: Mapping[str, str]) -> Config:
+        def get(name: str, fallback: str = "") -> str:
+            return (env.get(PREFIX + name) or (env.get(fallback) if fallback else "") or "").strip()
+
+        self.stt_key = get("STT_API_KEY", "ELEVENLABS_API_KEY")
+        self.anthropic_key = get("ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY")
+        self.translate_model = get("TRANSLATE_MODEL") or self.translate_model
+        self.host_key = get("HOST_KEY") or self.host_key
+        return self
+
+    def missing_keys(self) -> list[str]:
+        """Names of the settings that the chosen services need and that are empty."""
+        missing = []
+        if self.stt == "elevenlabs" and not self.stt_key:
+            missing.append(PREFIX + "STT_API_KEY")
+        if self.translator == "anthropic" and not self.anthropic_key:
+            missing.append(PREFIX + "ANTHROPIC_API_KEY")
+        return missing

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ai-live-interpreter</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/host/host.css">
+<script type="module" src="/static/host/host.js"></script>
+</head>
+<body>
+<header>
+  <h1 data-t="title"></h1>
+  <p id="connection" role="status" hidden></p>
+  <button id="other" data-t="other_language"></button>
+</header>
+<main id="page" hidden>
+  <section id="join">
+    <h2 data-t="scan"></h2>
+    <img id="qr" alt="QR code" width="360" height="360">
+    <p id="url"></p>
+    <p id="local" class="small" data-t="local_only" hidden></p>
+    <a id="open" target="_blank" rel="noopener" data-t="open_join"></a>
+  </section>
+  <section id="side">
+    <div class="head"><h2><span data-t="people"></span> <span id="count"></span></h2><button id="mute-all" data-t="mute_all"></button></div>
+    <p id="nobody" data-t="nobody"></p>
+    <ul id="people"></ul>
+    <h2 data-t="services"></h2>
+    <dl>
+      <dt data-t="speech"></dt><dd id="stt"></dd>
+      <dt data-t="translation"></dt><dd id="translator"></dd>
+    </dl>
+    <div id="ending">
+      <button id="end" class="danger" data-t="end"></button>
+      <span id="sure" hidden><strong data-t="end_sure"></strong> <button id="yes" class="danger" data-t="end"></button> <button id="no" data-t="keep_going"></button></span>
+    </div>
+  </section>
+</main>
+<p id="message" role="alert" hidden></p>
+</body>
+</html>
