@@ -7,7 +7,7 @@ Don't reopen a settled decision without asking Samson. Add new ones at the end w
 | # | Decision | Why |
 |---|---|---|
 | D1 | WebSocket, not WebRTC | The AI steps take most of the time. WebSocket passes through the tunnel; WebRTC media would need a relay outside it. Trade-off: on a weak network, captions stall briefly and then catch up. |
-| D2 | Claude API or a local model API for translation; no `claude -p` | `claude -p` adds too much delay for live captions. |
+| D2 | Translation by the Claude API or a local model API; no `claude -p` | `claude -p` adds too much delay for live captions. |
 | D3 | Cloudflare only: named tunnel, and Quick Tunnel if the test passes; no Pinggy | The program runs on the host's own computer, so Pinggy's reason for being in simple-ars (agent VMs that block Cloudflare) doesn't apply. |
 | D4 | Many-to-many; each person chooses a language, which is both what they speak and what they read | |
 | D5 | Mute, controlled by each person, is the main remedy when several phones hear one person; an automatic duplicate check is the safety net | It is familiar from conference calls and more predictable than matching alone. |
@@ -18,15 +18,16 @@ Don't reopen a settled decision without asking Samson. Add new ones at the end w
 | D10 | Agent support is limited to switches and machine-readable status | |
 | D11 | Joiners can choose their microphone, and the phone remembers it | Built-in, earphones, USB. Lasts between sessions only with a fixed address (named tunnel). |
 | D12 | No secrets in the repository | It is public. |
+| D13 | The local model API covers both speech recognition and translation, chosen separately. Which local models to use is decided later. | The first version must have the connection and one working setup, not the best model. Normally two models (design.md §7.3). |
+| D14 | Saving a session's text is a Core option, off by default. Console doesn't offer it for now. | |
+| D15 | The first Console release is a zip with a start file; a signed Mac app can come later | |
 
-## Open: please answer when reviewing
+## Open
 
-| # | Question | If there is no answer, the plan does this |
-|---|---|---|
-| O1 | Does "local model API" also have to cover **speech recognition**, or only translation? | Translation only. Recognition uses ElevenLabs, so audio leaves the computer even when translation is local. Local recognition is the optional milestone M8. |
-| O2 | May a session's text be saved? | Off by default; the host can turn it on, and phones show that it is on. |
-| O3 | Is a start-file zip enough for the first Console release, without a signed Mac app? | Yes. |
+None. O1 to O3 from the first draft were answered on 2027-01-01 and became D13 to D15.
 
-The items marked **(call)** in [design.md](design.md) were also decided by the author of the draft. Those that most
+## Proposed by the author
+
+The items marked **(call)** in [design.md](design.md) were decided by the author of the draft, not by Samson. Those that most
 affect what people see: the host can mute but not unmute others; old lines stay in the old language after a switch;
 joiner pages are in all eight languages, while the host page and Console are in English and Traditional Chinese.

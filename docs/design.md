@@ -25,7 +25,7 @@ C sees English. B's and C's phones also hear A, and that must not produce extra 
 |---|---|
 | R1 | Many people to many people. One-on-one is a room with two people. |
 | R2 | Phones and host communicate over WebSocket. |
-| R3 | Translation by the Claude API **or** a local model API (OpenAI-compatible, such as vLLM or Ollama). |
+| R3 | Translation by the Claude API **or** a local model API. Speech recognition by a cloud API (ElevenLabs) **or** a local model API. The two are chosen separately, so a session can be fully cloud, fully local or mixed. |
 | R4 | API keys are kept in `.env`, which is never committed. |
 | R5 | Tunnels: Cloudflare named tunnel, and Cloudflare Quick Tunnel if it passes the M0 test. No others. |
 | R6 | Core and Console are separate, as in simple-ars. |
@@ -61,8 +61,9 @@ C sees English. B's and C's phones also hear A, and that must not produce extra 
 | B. Everything on a local GPU computer | Private; no fee per hour | More tuning before anyone can judge the idea; recognition quality for all eight languages is unproven here |
 | C. A speech-to-speech translation model | Least code | Little control over revision; one session per speaker **and** target language; made for voice output, which is out of scope |
 
-A was chosen in the discussion on 2027-01-01. Its translation part can already run locally (R3). Local speech
-recognition is prepared for but not promised (§7.3, decision O1).
+A was chosen in the discussion on 2027-01-01. Both of its model steps can also run locally (R3), so A with local models
+gives the privacy of B, and the cloud version shows first whether the idea works. Which local models are good enough is
+a separate, later question (decision D13).
 
 ## 4. Overview
 
@@ -105,7 +106,7 @@ ai-live-interpreter/
     room.py                      people, segments, revisions; no network code
     pipeline.py                  connects audio, recognition, duplicate check and translation
     dedupe.py                    crosstalk and duplicate decisions; pure functions
-    stt/base.py, stt/elevenlabs.py, stt/fake.py
+    stt/base.py, stt/elevenlabs.py, stt/vllm_realtime.py, stt/endpoint.py, stt/fake.py
     translate/base.py, translate/anthropic.py, translate/openai_compat.py, translate/fake.py
     tunnel.py                    Quick Tunnel and named tunnel
     status.py                    READY_JSON, PROGRESS_JSON, TUNNEL_JSON
@@ -222,8 +223,9 @@ A committed segment may still be retracted for up to 3 s, because a duplicate ca
 ### 7.3 Speech recognition
 
 Interface (`stt/base.py`): open a stream for a language, feed audio, receive `partial(text)`,
-`final(text, detected_lang, start, end)` and `error(kind)`, close. Nothing outside `stt/` may depend on a provider's
-message format.
+`final(text, detected_lang, start, end)` and `error(kind)`, close. Each adapter also declares what its provider can do:
+find sentence ends, detect the language, give timestamps. Core fills the gaps. Nothing outside `stt/` may depend on a
+provider's message format.
 
 First provider: **ElevenLabs Scribe v3 Live** (`scribe_v3_live`) through
 `wss://api.elevenlabs.io/v1/speech-to-text/realtime`, from the host only. Starting settings **(M0)**:
@@ -244,8 +246,36 @@ Known points to handle:
   (`max_open_mics`, default 6). When it is reached, an unmute is refused with "Too many microphones are on. Ask someone
   to mute." Muting is therefore also how a larger group fits in a smaller plan.
 
-Local recognition, if it is added later: Qwen3-ASR lists all eight languages and has streaming through vLLM. Voxtral
-Realtime supports 13 languages, and to our knowledge Indonesian and Vietnamese are not among them; check before using.
+#### Local recognition
+
+Second provider: vLLM's realtime WebSocket (`/v1/realtime`), which takes 16 kHz mono PCM and returns
+`transcription.delta` and `transcription.done`. An ordinary chat or file-transcription endpoint is not enough, because
+it needs the whole recording first. So Ollama may serve translation, but don't assume it can serve recognition.
+
+First model to try: Qwen3-ASR. It lists all eight languages and streams through vLLM. Differences from ElevenLabs that
+Core must handle:
+
+- **Sentence ends.** Don't expect the local server to decide when a sentence ends. `stt/endpoint.py` does it in Core,
+  from silence, and closes very long speech at a pause or after 20 s **(M0)**.
+- **No timestamps** in Qwen3-ASR's streaming mode. Use the phone's frame times.
+- **Language detection may be missing.** Then rely on script and loudness (§7.4). This is weaker for languages that
+  share the Latin alphabet, so mute matters more.
+- **Limit:** the number of open microphones depends on the GPU, not on a plan. Measure it and set `max_open_mics`.
+
+#### One local model or two?
+
+The design uses **two steps, and normally two models**: a small recognizer, and a text model for translation.
+
+- The recognized text is needed anyway: the speaker reads it, and the duplicate check compares it.
+- One recognition feeds every target language. A single audio-to-translation model would process the same audio again
+  for each language.
+- A recognizer built for streaming gives text while the person speaks. General audio models mostly take finished clips;
+  Gemma 4, for example, takes up to 30 seconds at a time.
+- Each can be replaced alone when a better one appears.
+
+One model **can** do both if its server offers both interfaces: set both addresses to that server. Gemma 4 accepts audio
+in E2B, E4B and 12B, but not in 26B or 31B. A later model that goes straight from audio to several translations would
+need a third kind of adapter that fills both roles; nothing in `room.py` or the protocol would change.
 
 ### 7.4 Crosstalk and duplicates
 
@@ -295,7 +325,7 @@ Interface (`translate/base.py`): `translate(text, source, target, context, final
 | Provider | Setting | Notes |
 |---|---|---|
 | Claude API | default model `claude-haiku-5-5`, streaming, lowest effort | Omit `temperature`, `top_p` and `top_k`; Haiku 5.5 doesn't accept them. It thinks adaptively by default. Check whether thinking can be turned off, and measure the time to the first word **(M0)**. |
-| Local model API | base URL, model, optional key | Any OpenAI-compatible `/v1/chat/completions` with streaming. Test with at least one vLLM and one Ollama model. |
+| Local model API | base URL, model, optional key | Any OpenAI-compatible `/v1/chat/completions` with streaming, such as vLLM or Ollama. Test with one of each. |
 
 `claude -p` is not used: it is too slow for live captions.
 
@@ -427,9 +457,12 @@ If G1 fails: remove `quick` from Core and Console, and make the named-tunnel gui
 ```
 AI_INTERPRETER_STT_API_KEY=            # ElevenLabs
 AI_INTERPRETER_ANTHROPIC_API_KEY=      # Claude API
-AI_INTERPRETER_LOCAL_BASE_URL=         # e.g. http://192.168.1.20:8000/v1
-AI_INTERPRETER_LOCAL_API_KEY=          # only if that server needs one
-AI_INTERPRETER_LOCAL_MODEL=
+AI_INTERPRETER_LOCAL_LLM_BASE_URL=     # translation, e.g. http://192.168.1.20:8000/v1
+AI_INTERPRETER_LOCAL_LLM_API_KEY=      # only if that server needs one
+AI_INTERPRETER_LOCAL_LLM_MODEL=
+AI_INTERPRETER_LOCAL_STT_BASE_URL=     # recognition, e.g. http://192.168.1.20:8001/v1
+AI_INTERPRETER_LOCAL_STT_API_KEY=      # only if that server needs one
+AI_INTERPRETER_LOCAL_STT_MODEL=
 AI_INTERPRETER_TRANSLATE_MODEL=        # empty: claude-haiku-5-5
 AI_INTERPRETER_HOST_KEY=               # empty: random on every start
 ```
@@ -444,7 +477,7 @@ AI_INTERPRETER_HOST_KEY=               # empty: random on every start
 
 ```
 ai-live-interpreter [--port 8000] [--tunnel quick|named|none] [--tunnel-config FILE]
-                    [--translator anthropic|local] [--stt elevenlabs]
+                    [--translator anthropic|local] [--stt elevenlabs|local]
                     [--ui-language en|zh-TW] [--data-dir DIR] [--no-browser]
                     [--agent-mode] [--feature NAME=on|off]... [--list-features] [--check]
 ```
@@ -461,11 +494,11 @@ The agent decides what is on or off. This project offers switches and status, an
 | Feature | Default | Off means |
 |---|---|---|
 | `tunnel_quick`, `tunnel_named` | on | that tunnel can't be chosen |
-| `translator_anthropic`, `translator_local` | on | that provider can't be chosen |
+| `translator_anthropic`, `translator_local`, `stt_elevenlabs`, `stt_local` | on | that provider can't be chosen |
 | `cloudflared_download` | on | Console never downloads cloudflared |
 | `duplicate_check` | on | every phone's speech is shown |
 | `host_mute` | on | the host can't mute others |
-| `transcript` | **off** | no text is saved (§12) |
+| `transcript` | **off** | no text is saved (§12). Core only: Console neither shows nor sets it |
 | `voice_output` | off, fixed | not available in this version |
 
 - `--agent-mode` means no browser window and no downloads. The agent still chooses everything else.
@@ -478,9 +511,10 @@ The agent decides what is on or off. This project offers switches and status, an
 
 ## 12. Privacy and safety
 
-- **Audio is never written to disk.** Text is kept in memory for the session only. The `transcript` feature, off by
-  default, saves text to `<data dir>/runs/<time>/`; when it is on, every phone shows "This session is being saved"
-  **(call)**.
+- **Audio is never written to disk.** Text is kept in memory for the session only. Saving text is an option of
+  Core only, off by default: `--feature transcript=on`. It writes finished lines, originals and translations, to
+  `<data dir>/runs/<time>/`. Console doesn't offer it in this version. When it is on, every phone shows "This session
+  is being saved" before joining and during the session **(call)**.
 - Logs hold events, timings and error codes, never spoken text or names. `--debug-text` prints text for development and
   prints a warning.
 - The QR code holds a random 128-bit room token. **New QR code** on the host page makes the old one useless for new
@@ -507,7 +541,8 @@ Not built now, and no half-finished code. These choices keep it possible:
 A separate project in `console/`, with its own version, lock file, tests and changelog. A page on `127.0.0.1`, in
 English and Traditional Chinese.
 
-- **Setup:** keys (can be written and replaced, never shown again), translator choice, local model address and model,
+- **Setup:** keys (can be written and replaced, never shown again), recognition and translation choices, address
+  and model for each local service,
   tunnel choice, named-tunnel config file, and a **Test** button for each.
 - **Run:** Start, progress, **Open host page**, Stop.
 - **cloudflared:** find it, or offer to download it.
@@ -543,3 +578,7 @@ signed Mac app, as simple-ars has, can follow later.
 - Quick Tunnels: https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/
 - Screen Wake Lock: https://developer.mozilla.org/docs/Web/API/Screen_Wake_Lock_API
 - Qwen3-ASR: https://github.com/QwenLM/Qwen3-ASR
+- vLLM realtime transcription: https://docs.vllm.ai/en/v0.36.0/examples/speech_to_text/realtime/ and
+  https://vllm.ai/blog/streaming-realtime
+- Gemma 4 audio: https://ai.google.dev/gemma/docs/capabilities/audio and
+  https://ai.google.dev/gemma/docs/core/model_card_4

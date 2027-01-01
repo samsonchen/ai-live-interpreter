@@ -5,7 +5,6 @@ design.md.
 
 ## Before starting
 
-- Get Samson's answers to O1–O3 in decisions.md, or go on with the defaults there.
 - Do the milestones in order. Each one ends with something a person can try, and with Samson trying it.
 - M0 is a throwaway test. **Don't build M1 on M0's code.** Carry over the results, not the code.
 - Work on branches and open pull requests to `main`.
@@ -29,12 +28,11 @@ design.md.
 | M0 | Prove the risky parts | Numbers, and a go or no-go for each gate |
 | M1 | Core skeleton | Phones join by QR code and see each other (fake captions) |
 | M2 | Microphone and recognition | Each person sees their own speech as text |
-| M3 | Translation | Two or more languages, live |
+| M3 | Translation, and local recognition | Two or more languages, live, with cloud or local models |
 | M4 | Several phones on one table | No double lines; language switching; host mute |
 | M5 | Tunnels, recovery, agent options | Works by itself from one command |
 | M6 | Console | Works without a terminal |
 | M7 | Three systems, documents, acceptance | First release |
-| M8 | Optional: local speech recognition | Nothing leaves the host's network except through the tunnel |
 
 ---
 
@@ -53,6 +51,7 @@ there is one), and at least three phones, including one iPhone and one Android p
 | **G4 Language setting** | Compare the three settings in §7.3 on faint speech in another language and on short phrases ("好", "OK", "hai") | One setting clearly better | Use the fixed language, plus loudness |
 | **G5 Phones** | iPhone Safari, Android Chrome: gain control really off? Microphone list with wired, Bluetooth and USB? Switching during a session? Screen on for 30 minutes, and again after switching apps? | A table of what works on each | Write the limits into §8 and adjust the page |
 | **G6 All eight languages** | 20 sentences in each language, recognized and translated to zh-TW and en; a fluent person checks where possible, otherwise recorded speech with known text | No language clearly unusable | Mark that language as "trial" or try another provider |
+| **G7 Local models** | On Samson's GPU computer: Qwen3-ASR through vLLM's realtime API plus one local translation model, running together. Repeat G2, and G6 in short form, with 1, 2 and 3 open microphones. | It works from end to end, and there are numbers for delay, quality and how many microphones fit | Doesn't stop M1. Note what failed, and try another recognizer before M3's second part |
 
 Record G3 with everyone's agreement, keep the recordings **outside the repository**, and keep only anonymous event logs
 (time, level, similarity) as test data for M4.
@@ -97,7 +96,11 @@ the remembered microphone after a reload, with a changed device ID, when it is m
 during a sentence without rejoining, finds the same microphone selected after a reload, and the screen stays on for
 30 minutes.
 
-## M3. Translation
+## M3. Translation, and local recognition
+
+Two pull requests: translation first, then local recognition.
+
+**Part 1: translation**
 
 - `translate/anthropic.py` and `translate/openai_compat.py`, both streaming, sharing one prompt.
 - Scheduler (§7.5): one call per segment and language, newest text wins, final always sent, interim skipped first under
@@ -105,12 +108,20 @@ during a sentence without rejoining, finds the same microphone selected after a 
 - Revised lines on the phone: first version word by word, later versions replaced when complete.
 - Timestamps for each step, and `tools/latency_report.py`.
 
+**Part 2: local recognition (§7.3)**
+
+- `stt/vllm_realtime.py` and `stt/endpoint.py`, with separate address, key and model settings.
+- A short guide for starting a tested recognizer and translation model with vLLM. Say which versions were tested; don't
+  call them recommended models.
+
 **Tests:** scheduler with a fake clock (never two calls for one segment and language; an old answer never replaces a
 newer one; final always arrives); the prompt with instructions hidden in speech; provider errors; no Simplified Chinese
-in any output.
+in any output. For part 2: the adapter against a fake vLLM server; sentence ends on recorded silence, short pauses and
+very long speech; a provider without language detection or timestamps.
 
-**Done when:** three phones in Chinese, Japanese and English hold a conversation within the targets, once with the
-Claude API and once with a local model.
+**Done when:** three phones in Chinese, Japanese and English hold a conversation within the targets with
+ElevenLabs and Claude, and the same conversation works with both models local (delay measured and written down; no
+target yet).
 
 ## M4. Several phones on one table
 
@@ -130,10 +141,11 @@ middle of a sentence loses nothing.
 
 - `tunnel.py`: named and, if G1 passed, quick; the three-part address test before showing a QR code.
 - Recovery: phone reconnect, recognition reconnect, tunnel restart, changed address.
+- Saving text (`--feature transcript=on`), off by default, with the notice on phones.
 - `status.py`, features, `--agent-mode`, `--list-features`, `--check`, exit codes, `docs/for-ai-agents.md`.
 - Clean shutdown on all systems, leaving no cloudflared process behind.
 
-**Tests:** fake cloudflared for each failure; kill cloudflared during a session; `for-ai-agents.md` matches the code; a
+**Tests:** nothing is written by default, and the notice appears when saving is on; fake cloudflared for each failure; kill cloudflared during a session; `for-ai-agents.md` matches the code; a
 scan showing that no key appears in logs, status lines or pages.
 
 **Done when:** a one-hour session survives a phone losing its network, a phone switching apps, and cloudflared being
@@ -164,7 +176,7 @@ only the guide.
 | A1 | Three people with three languages talk for 30 minutes at one table; each reads the others in their own language | R1, R14 |
 | A2 | Two of four people share a language; no repeated lines with one of them muted, and at most 1 in 50 with both on | R1, R12 |
 | A3 | Each of the eight languages is used once as source and once as target | R15 |
-| A4 | The same session with the Claude API and with a local model | R3 |
+| A4 | The same session with ElevenLabs and Claude, with both models local, and with one of each | R3 |
 | A5 | Join by QR code in under 30 s on an iPhone and an Android phone, without help | R9 |
 | A6 | Switch language during the session; the next sentence follows it | R10 |
 | A7 | Screens stay on for 60 minutes untouched | R11 |
@@ -173,12 +185,6 @@ only the guide.
 | A10 | Named tunnel for 60 minutes; Quick Tunnel too, if kept | R5 |
 | A11 | A script starts Core with `--agent-mode`, turns features off, reads `READY_JSON` and stops it | R8 |
 | A12 | No key in the repository history, logs, pages or status lines | R4 |
-
-## M8. Optional: local speech recognition
-
-Only if O1 says so, or after the first release. Add a second adapter in `stt/` for a streaming recognizer served by
-vLLM, starting with Qwen3-ASR, and repeat G2, G3, G4 and G6 with it. It is a separate test, because recognition and
-translation would share one GPU.
 
 ## Main risks
 
@@ -190,3 +196,4 @@ translation would share one GPU.
 | Delay feels too long for conversation | G2, with Samson judging by using it |
 | The plan's limit on simultaneous streams | `max_open_mics`, mute, or a bigger plan |
 | Weak quality in some language | G6 |
+| Local models are too slow or weak together on one GPU | G7; the cloud setup doesn't depend on it |
