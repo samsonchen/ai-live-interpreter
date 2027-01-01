@@ -85,7 +85,21 @@ without earlier sentences as context. Median / 95%, in seconds.
   counting cancelled calls.
 - **Memory:** both local servers together left about 75 GB of the DGX Spark's memory available.
 
-Not measured: Qwen3-ASR with Claude.
+### Qwen3-ASR on the DGX Spark with Claude Haiku 5.5
+
+The recognizer was reached through an SSH tunnel on the local network. Gemma 4 was loaded but idle. The final times include
+0.5 s of waiting for silence.
+
+| | 3 microphones | 6 microphones | Target |
+|---|---|---|---|
+| First own text | 0.52 / 0.57 | 0.52 / 0.56 | 0.8 / 1.5 |
+| First translated word | 1.01 / 1.26 | 1.08 / 1.33 | 1.5 / 3.0 |
+| First **right** translated word | 1.21 / 2.04 | 1.12 / 2.44 | 1.5 / 3.0 |
+| Final translation after speech ends | 1.95 / 2.47 | 1.89 / 2.53 | 2.0 / 4.0 |
+| Sentences | 11 | 16 | |
+
+**This is the only setup that met every target**, the final translation only just. The first words stayed unchanged in 20 of 27
+sentences. With so few sentences, 95% is close to the slowest one.
 
 ## Settled so far
 
@@ -94,7 +108,6 @@ Not measured: Qwen3-ASR with Claude.
 
 ## Still to measure
 
-- Qwen3-ASR with Claude as translator.
 - A faster local translation model, or fewer interim translations.
 - When to show the first words, since they are often a wrong guess.
 - G1, G3, G4, G5, G2 between two phones, and the other five languages in G6.
