@@ -15,8 +15,8 @@ parser.add_argument("--shots", type=pathlib.Path)
 parser.add_argument("--port", default="8765")
 args = parser.parse_args()
 root = pathlib.Path(__file__).parent.parent
-core = subprocess.Popen(["uv", "run", "ai-live-interpreter", "--stt", "fake", "--translator", "fake", "--no-browser", "--port", args.port],
-                        cwd=root, stdout=subprocess.PIPE, text=True)
+core = subprocess.Popen(["uv", "run", "ai-live-interpreter", "--stt", "fake", "--translator", "fake", "--no-browser", "--port", args.port,
+                         "--stop-when-stdin-closes"], cwd=root, stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8")
 try:
     lines = [core.stdout.readline() for _ in range(3)]
     host_url, network_url = (re.search(r"http\S+", line)[0] for line in lines[1:])
@@ -179,5 +179,5 @@ try:
         sys.exit(bool(problems or core.returncode))
 finally:
     if core.poll() is None:
-        core.terminate()
+        core.stdin.close()  # on Windows, terminate() would end only uv and leave the program running
         core.wait(8)
