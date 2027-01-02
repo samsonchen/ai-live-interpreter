@@ -28,5 +28,6 @@ def test_nothing_is_written_by_default(tmp_path, monkeypatch):
     timing = Timing("data")
     timing(what="start", segment="s1", lang="en")
     timing.close()
+    timing(what="committed", segment="s1")  # a sentence that is cut off by stopping: ignored
     (file,) = tmp_path.glob("data/runs/*/events.jsonl")
     assert json.loads(file.read_text(encoding="utf-8"))["what"] == "start"

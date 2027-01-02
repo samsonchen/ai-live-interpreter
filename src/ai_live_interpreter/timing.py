@@ -23,3 +23,4 @@ class Timing:
     def close(self) -> None:
         if self._file:
             self._file.close()
+            self._file = None  # sentences that are still ending may report once more
