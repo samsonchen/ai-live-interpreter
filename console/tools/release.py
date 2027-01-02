@@ -283,7 +283,9 @@ def joined(md: str) -> list[str]:
             out.append(line)
         else:
             more = line.strip()
-            out[-1] += ("" if ord(out[-1][-1]) > 0x2E80 or ord(more[0]) > 0x2E80 else " ") + more
+            left, right = (out[-1].rstrip("*`") or " ")[-1], (more.lstrip("*`[") or " ")[0]
+            chinese = ord(left) > 0x2E80 and ord(right) > 0x2E80
+            out[-1] += ("" if chinese or left in "，。：；、（「！？" or right in "，。：；、）」！？" else " ") + more
     return out
 
 

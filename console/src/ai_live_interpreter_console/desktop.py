@@ -46,7 +46,7 @@ def choose_file(title: str, kind: tuple[str, str] = CONFIGS, system: str = sys.p
     start = str(folder if folder.is_dir() else Path.home())
     options = {"capture_output": True, "text": True, "encoding": "utf-8", "errors": "replace"}
     if system == "win32":
-        program = [sys.executable, "-I", str(Path(__file__).with_name("windialog.py")), title, start, kind[1]]
+        program = [sys.executable, "-I", str(Path(__file__).with_name("windialog.py")), title, start, kind[1], str(os.getpid())]
         commands = [program]
         options["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     elif system == "darwin":

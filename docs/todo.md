@@ -67,6 +67,7 @@ Start with `--tunnel quick`, or without it on the same network.
 - [ ] Windows: in Chinese, without uv, as a user without administrator rights, with the "Windows protected your PC" warning, and the
       text for too many temporary addresses.
 - [ ] Somebody who uses no terminal goes from the zip to a running session, with only the guide: on a Mac and on Windows.
+- [x] Windows: the zip of the first release, the import of a tunnel, About (2027-01-02, 503ff27).
 - [x] The release scripts and changelogs, a signed Mac app, the import of a tunnel's zip (2027-01-02).
 - [ ] The first signed Mac app: opened by double-click from a downloaded zip, on a Mac that has never run it.
 

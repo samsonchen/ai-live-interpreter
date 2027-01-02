@@ -402,3 +402,5 @@ def test_start_files_say_the_same():
 def test_broken_lines_are_joined():
     page = release.markdown_to_html("# T\n\n- **Mac:** open **A >\n  B**.\n- two\n\n中文字\n繼續 and\nmore\n", "en")
     assert "<li><strong>Mac:</strong> open <strong>A &gt; B</strong>.</li>\n<li>two</li>" in page and "<p>中文字繼續 and more</p>" in page
+    page = release.markdown_to_html("用的\n[Claude](https://a.b) 金鑰，\n[x](https://a.b)，在 **保護 >\n  允許** 中\n", "zh-Hant-TW")
+    assert ">Claude</a> 金鑰，<a" in page and "用的 <a" in page and "保護 &gt; 允許" in page

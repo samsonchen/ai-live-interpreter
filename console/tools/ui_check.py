@@ -116,8 +116,13 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary, sync_
     expect(page.locator("#form-tunnel .path")).to_have_text(FILE)
     expect(page.locator("#form-tunnel .status-line.ok")).to_contain_text("talk.example.com")
     both("5-settings", True)
+    chosen, desktop.choose_file = desktop.choose_file, lambda *a: __file__
+    page.click("#import-zip")
+    expect(page.locator(".toast.error")).to_be_visible()
+    desktop.choose_file = chosen
     page.click("#import-zip")
     expect(page.locator("#form-tunnel .path")).to_have_text(str(cloudflared_folder / "talk.yml"))
+    expect(page.locator(".toast")).to_have_count(0)  # not the old error beside the success
     (cloudflared_folder / "talk.yml").write_text("mine")
     page.click("#import-zip")
     expect(page.locator("#replace")).to_contain_text("talk.yml")

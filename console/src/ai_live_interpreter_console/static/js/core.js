@@ -68,6 +68,7 @@ export const post = (path, body = {}) => api("POST", path, body);
 
 // Runs `work` while the button shows that it is busy; an error becomes a message.
 export async function busy(node, work) {
+  document.getElementById("page-message").replaceChildren();  // what an earlier action said
   node.classList.add("busy");
   node.disabled = true;
   try {
