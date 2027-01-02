@@ -10,7 +10,7 @@ from typing import Protocol
 
 from .chinese import taiwan
 from .dedupe import Crosstalk
-from .languages import other_language
+from .languages import language_of, other_language
 from .room import RETRACTED, Person, Room, Segment
 from .scheduler import LineTranslator, Load
 from .stt.base import PERMANENT, Recognizer
@@ -129,7 +129,7 @@ class Pipeline:
 
     def _ended(self, segment: Segment, quiet: float) -> None:
         self.timing(what="ended", segment=segment.id, quiet=quiet, level=segment.level and round(segment.level))
-        self.crosstalk.end(segment.id, self._at.get(segment.speaker["id"], 0) - quiet)
+        self.crosstalk.end(segment.id, self._at.get(segment.phone["id"], 0) - quiet)
 
     def _off_the_screens(self, segment: Segment) -> None:
         self.screens.segment(segment, None)
@@ -137,8 +137,8 @@ class Pipeline:
             line.stop()
 
     def _heard(self, segment: Segment, text: str, final: bool) -> None:
-        wrong = other_language(text, segment.lang)  # before the conversion, which removes some of the signs
-        text = taiwan(text.strip(), "zh-TW" if wrong else segment.lang)
+        wrong = other_language(text, segment.phone_lang)  # before the conversion, which removes some of the signs
+        text = taiwan(text.strip(), (language_of(text) or "zh-TW") if wrong else segment.phone_lang)
         if final and not text:
             self.crosstalk.nothing(segment.id)
         elif text:
@@ -166,12 +166,15 @@ class Pipeline:
             if self.room.hide(segment):
                 self._off_the_screens(segment)
             return
-        segment.hidden, everybody = False, wrong or segment.foreign
-        segment.foreign = wrong
+        segment.hidden, before = False, segment.lang
+        everybody = self.room.credit(segment, language_of(text) if wrong and text else None, now) or segment.foreign
+        if segment.lang != before:
+            for line in self.lines.pop(segment.id, {}).values():
+                line.stop()
         changed = self.room.commit(segment, text, now) if final else self.room.revise(segment, text)
         if not changed:
             return
-        self.timing(what=segment.state if final else "text", segment=segment.id, rev=segment.rev, length=len(text), wrong=wrong)
+        self.timing(what=segment.state if final else "text", segment=segment.id, rev=segment.rev, length=len(text), wrong=wrong, lang=segment.lang)
         self.screens.segment(segment, None if segment.state == RETRACTED or everybody else segment.lang)
         lines = self.lines.setdefault(segment.id, {})
         if segment.state == RETRACTED:
@@ -191,8 +194,8 @@ class Pipeline:
                 lines[lang].stop()
             if text:
                 self._copies_before(segment, now)
-                speaker = segment.speaker["id"]
-                self._foreign[speaker] = self._foreign.get(speaker, 0) + 1 if wrong else 0
+                speaker = segment.phone["id"]
+                self._foreign[speaker] = self._foreign.get(speaker, 0) + 1 if segment.foreign else 0
                 # Now and then a sentence in another language is normal. Several in a row: probably a wrong setting.
                 if self._foreign[speaker] >= TELL_AFTER and now - self._told.get(speaker, -TELL_AGAIN) >= TELL_AGAIN:
                     self._told[speaker] = now

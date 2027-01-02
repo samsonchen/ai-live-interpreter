@@ -5,7 +5,7 @@ import random
 import pytest
 
 from ai_live_interpreter.dedupe import Crosstalk
-from ai_live_interpreter.languages import other_language
+from ai_live_interpreter.languages import language_of, other_language
 from ai_live_interpreter.pipeline import Pipeline
 from ai_live_interpreter.room import COMMITTED, RETRACTED, Room
 from ai_live_interpreter.server import PhoneClock
@@ -232,7 +232,7 @@ def speakerphone(virtual, loud_partials, loud_final, own_final="今天天氣很�
         for segment, text in finals if own_faster else finals[::-1]:
             pipeline._heard(segment, text, True)
         await asyncio.sleep(1)
-        result = {s.speaker["name"]: s.state for s in room.segments}, room.view(own, kate), screens.told
+        result = {s.phone["name"]: s.state for s in room.segments}, room.view(own, kate), screens.told
         await pipeline.close()
         return result
 
@@ -378,3 +378,64 @@ def test_short_chinese_on_a_japanese_phone(text):
 @pytest.mark.parametrize("text", ["大丈夫", "了解。", "会議中", "今日", "我慢", "東京都", "全部", "目的地", "国際会議", "何時？", "多分", "最高！", "看護師", "不可能", "有名"])
 def test_short_japanese_without_kana(text):
     assert not other_language(text, "ja")
+
+
+@pytest.mark.parametrize("text, lang", [
+    ("Today Microsoft blocks seven thousand password attacks", "en"), ("¿Cómo estás?", "es"), ("Guten Morgen", "de"), ("Cảm ơn", "vi"),
+    ("Terima kasih", "id"), ("今天天氣很冷", "zh-TW"), ("這個是透過 QuickTunnel 來進行通訊", "zh-TW"), ("ありがとう", "ja"),
+    ("Google Meet でお願いします", "ja"), ("내일 만나요", "ko"), ("Let's meet in 台北 tomorrow at three", "en"), ("3:30", None)])
+def test_language_of(text, lang):
+    assert language_of(text) == lang
+
+
+def one_phone_hears(virtual, heard, people, partials=()):
+    """Only the first person's phone hears it. `people`: (name, language). Returns what each of them sees, and the notices."""
+    from types import SimpleNamespace
+
+    class Screens:
+        def __init__(self): self.told, self.sent = [], []
+        def segment(self, segment, lang): self.sent.append(lang)
+        def people(self): ...
+        def notice(self, person_id, code): self.told.append(code)
+        def status(self): ...
+
+    async def run():
+        room, screens = Room(), Screens()
+        pipeline = Pipeline(room, SimpleNamespace(label="test", needs_audio=True), FakeTranslator(0.01), screens)
+        joined = [room.join(name, lang, 0) for name, lang in people]
+        revs = {p.id: [-1] for p in joined}
+        for n in range(4):
+            segment = pipeline._start(joined[0])
+            for text, final in [*((p, False) for p in partials), (heard, True)]:
+                pipeline._heard(segment, text, final)
+                for _ in range(20):
+                    await asyncio.sleep(0.05)
+                    for p in joined:
+                        if n == 0 and (view := room.view(segment, p)) and view["rev"] != revs[p.id][-1]:
+                            revs[p.id].append(view["rev"])
+        views = [room.view(room.segments[0], p) for p in joined]
+        await pipeline.close()
+        assert all(r == sorted(r) for r in revs.values())  # a phone ignores everything that isn't newer
+        return [(v["speaker"] and v["speaker"]["name"], v["text"]) for v in views], screens.told
+
+    return virtual(run())
+
+
+@pytest.mark.parametrize("partials", [(), ("今天很冷",), ("今天很冷", "It is very", "今天很冷")])
+def test_words_belong_to_the_only_person_who_uses_that_language(virtual, partials):
+    """Another phone was nearer, or the speaker's own one heard nothing."""
+    people = [("Samson", "zh-TW"), ("Kate", "en"), ("Ken", "ja")]
+    views, told = one_phone_hears(virtual, "It is very cold today", people, partials)
+    assert views == [("Kate", "[en→zh-TW] It is very cold today"), ("Kate", "It is very cold today"), ("Kate", "[en→ja] It is very cold today")]
+    assert told == []  # nothing is wrong with the setting of Samson's phone
+
+
+@pytest.mark.parametrize("people", [[("Samson", "zh-TW"), ("Ken", "ja")], [("Samson", "zh-TW"), ("Kate", "en"), ("Bob", "en")]])
+def test_words_belong_to_nobody_if_no_one_or_several_use_that_language(virtual, people):
+    views, told = one_phone_hears(virtual, "It is very cold today", people)
+    assert {speaker for speaker, _ in views} == {None} and told == ["wrong_language"]
+
+
+def test_japanese_heard_by_a_chinese_phone_keeps_its_characters(virtual):
+    views, _ = one_phone_hears(virtual, "明日の会議で会いましょう", [("Samson", "zh-TW"), ("Ken", "ja")])
+    assert views[1] == ("Ken", "明日の会議で会いましょう")

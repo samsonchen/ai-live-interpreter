@@ -59,7 +59,7 @@ class Segment:
     id: str
     number: int
     speaker: dict  # as it was when the segment started; stays readable after the person leaves
-    lang: str
+    lang: str  # that the speaker uses
     started_at: float
     ended_at: float | None = None
     level: float | None = None
@@ -69,7 +69,12 @@ class Segment:
     lines: dict[str, Line] = field(default_factory=dict)
     event: int = 0
     hidden: bool = False  # while it may be somebody else's speech, overheard
-    foreign: bool = False  # not in the phone's language: nobody knows who said it, and the owner needs a translation, too
+    foreign: bool = False  # in a language that isn't the phone's nor that of exactly one other person: nobody knows who said it
+    phone: dict = field(init=False)  # the person whose phone heard it
+    phone_lang: str = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.phone, self.phone_lang = self.speaker, self.lang
 
 
 def clean_name(name: str) -> str:
@@ -143,6 +148,25 @@ class Room:
         del self.segments[:-KEPT_SEGMENTS]
         return segment
 
+    def credit(self, segment: Segment, lang: str | None, now: float) -> bool:
+        """Who said it? `lang` is the language of the words if it isn't the phone's own, or None. Did the answer change?
+
+        Phones on one table hear each other's people, so the language says more than the phone (decision D23)."""
+        before = segment.speaker["id"], segment.lang, segment.foreign
+        users = [p for p in self._present(now) if p.reads(segment) == lang] if lang else []
+        segment.foreign = lang is not None and len(users) != 1
+        if len(users) == 1:
+            segment.speaker, segment.lang = {"id": users[0].id, "number": users[0].number, "name": users[0].name}, lang
+        else:
+            segment.speaker, segment.lang = segment.phone, segment.phone_lang
+        if before[1] != segment.lang and segment.lines:  # those translations started from a wrong idea; `rev` must still go up
+            segment.rev += max(line.rev for line in segment.lines.values())
+            segment.lines.clear()
+        return before != (segment.speaker["id"], segment.lang, segment.foreign)
+
+    def _present(self, now: float) -> list[Person]:
+        return [p for p in self.people.values() if p.away_since is None or now - p.away_since < AWAY_TARGET]
+
     def _changed(self, segment: Segment) -> None:
         self.event += 1
         segment.event = self.event
@@ -191,8 +215,7 @@ class Room:
 
     def targets(self, segment: Segment, now: float) -> set[str]:
         """The languages that the segment must be translated into."""
-        present = (p for p in self.people.values() if p.away_since is None or now - p.away_since < AWAY_TARGET)
-        languages = {p.reads(segment) for p in present}
+        languages = {p.reads(segment) for p in self._present(now)}
         return languages if segment.foreign else languages - {segment.lang}
 
     def context(self, before: Segment) -> list[Segment]:

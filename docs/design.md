@@ -155,7 +155,9 @@ Rules for this page:
 - **A conversation, as in a messaging app.** What others say is on the left, only in the reader's language. The person's
   own finished sentences are on the right, smaller. An original appears only when a translation failed, with
   "translation unavailable". A name is shown where the speaker changes.
-- **A sentence in none of the phones' languages** (D21) belongs to nobody: it stands in the middle without a name, the
+- **The language decides who spoke** (D23), not the phone: if a Chinese phone hears English and one person uses English, the
+  sentence is theirs, and everybody else gets it translated.
+- **A sentence in a language that nobody, or more than one other person, uses** (D21) belongs to nobody: it stands in the middle without a name, the
   original first and the reader's translation below it, on every screen, including the phone that heard it. This is often
   English. One English word inside or between Chinese, Japanese or Korean sentences stays with its speaker.
 - **While the person speaks**, their newest words appear in one small line above the microphone and fade after 6 s, so that

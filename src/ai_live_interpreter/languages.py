@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 
 from .chinese import surely_chinese
-from .latin import WORD, another
+from .latin import WORD, another, most_likely
 
 
 @dataclass(frozen=True)
@@ -56,3 +56,13 @@ def other_language(text: str, lang: str, words: int = 2) -> bool:
     if lang == "zh-TW":
         return kana + hangul > size / 4
     return hangul > size / 2 or (han > 0 and not kana and (han >= 6 or surely_chinese(text)))  # a Japanese sentence of that length has kana
+
+
+def language_of(text: str) -> str | None:
+    """Which language is the text in? Ask only when `other_language` is sure that it isn't the one of the phone."""
+    kana, hangul, han = (len(x.findall(text)) for x in (KANA, HANGUL, HAN))
+    if kana + hangul + han <= len(WORD.findall(ASIAN.sub(" ", text))) / 3:
+        return most_likely(ASIAN.sub(" ", text))
+    if hangul > kana + han:
+        return "ko"
+    return "ja" if kana else "zh-TW"

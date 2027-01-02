@@ -43,6 +43,18 @@ def _unlikely(word: str) -> list[float]:
     return [min((x - min(sums)) / 2, MOST_UNKNOWN) for x in sums]
 
 
+def _totals(said: list[str]) -> list[float]:
+    return [sum(column) for column in zip(*map(_unlikely, said), strict=True)]
+
+
+def most_likely(text: str) -> str | None:
+    """The language that the words fit best."""
+    if not (said := words(text)):
+        return None
+    totals = _totals(said)
+    return data()["languages"][totals.index(min(totals))]
+
+
 def another(text: str, lang: str) -> bool:
     """Is the text clearly in another language in Latin letters than `lang`?
 
@@ -50,7 +62,7 @@ def another(text: str, lang: str) -> bool:
     said, languages = words(text), data()["languages"]
     if not said or lang not in languages:
         return False
-    totals = [sum(column) for column in zip(*map(_unlikely, said), strict=True)]
+    totals = _totals(said)
     if len(said) == 1 and totals[languages.index("en")] == min(totals):
         return False
     return totals[languages.index(lang)] - min(totals) >= CLEAR
