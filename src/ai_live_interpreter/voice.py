@@ -63,7 +63,10 @@ class Voice:
     # From the phone
 
     def audio(self, pcm: bytes) -> None:
-        for found in self._endpoint.feed(pcm):
+        pieces = self._endpoint.feed(pcm)
+        if not self.recognizer.needs_audio:
+            return  # only `levels` is wanted: the script's sentences don't come from the sound
+        for found in pieces:
             if found.started:
                 while len(self._waiting) >= MAX_WAITING:
                     self._give_up(self._waiting[0])

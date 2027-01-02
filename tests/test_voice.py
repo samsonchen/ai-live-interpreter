@@ -261,3 +261,18 @@ def test_noise_does_not_keep_a_sentence_open(virtual):
 
     first = virtual(run())[0]
     assert 12.5 < first < 15.5  # the last new words come after about 10 s of speech
+
+
+def test_scripted_speech_stops_at_once_whatever_the_microphone_hears(virtual):
+    from ai_live_interpreter.stt.fake import FakeRecognizer
+
+    async def run():
+        started = []
+        voice = Voice(FakeRecognizer(), "en", lambda: started.append(1), lambda *_: None, lambda _: None)
+        voice.audio(noise(1) + speech(1))
+        levels, before = len(voice.levels), asyncio.get_running_loop().time()
+        await voice.finish()
+        return started, levels, asyncio.get_running_loop().time() - before
+
+    started, levels, took = virtual(run())
+    assert started == [] and levels == 100 and took < 0.1
