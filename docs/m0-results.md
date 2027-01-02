@@ -158,6 +158,17 @@ Seconds, median / 95%, from a small sample:
 The other 2 recordings gave no caption: their speech (about -60 dB) was quieter than the noise of the simulated microphones
 (-55 dB).
 
+## Quick Tunnel for 30 minutes (G1, 2027-01-02)
+
+Three simulated phones on the host's own computer, one WebSocket each, 3.2 KB every 100 ms, sent back by the server.
+**Passed for simulated phones.** Real phones, mobile data and a named tunnel have not been tried.
+
+| | |
+|---|---|
+| Messages sent / returned | 53,998 / 53,998, none out of order |
+| Connections cut | none |
+| There and back, median / 95% / 99% / longest | 27 / 30 / 34 / 652 ms (limit: 95% within 500 ms) |
+
 ## Several phones on one table, simulated (2027-01-02)
 
 The program's own check (design.md §7.4), fed with 42 of the recordings as two phones would hear them: the far phone gets a
@@ -183,4 +194,5 @@ Of the copies that were dropped, 4 to 53% had been visible for a moment while th
 
 - Faster local recognition of the final text: fewer interim calls, cancelling a running one, or the 0.6B model.
 - When to show the first words, since they are often a wrong guess.
-- G1, G3, G4, G5, G2 between two phones, and the other five languages in G6.
+- G1 with real phones, on mobile data and through a named tunnel.
+- G3, G4, G5, G2 between two phones, and the other five languages in G6.
