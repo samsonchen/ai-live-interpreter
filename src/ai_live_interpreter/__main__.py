@@ -12,6 +12,7 @@ import socket
 import ssl
 import sys
 import threading
+import time
 import webbrowser
 from urllib.parse import quote
 
@@ -111,6 +112,24 @@ def check(args: argparse.Namespace, config: Config) -> bool:
                                  lambda: make_recognizer(config), lambda: make_translator(config), tunnel))
 
 
+def when_window_closes(call):
+    """Windows ends a program as soon as its handler for a closed window returns. Wait there, so that the phones get the goodbye."""
+    if sys.platform != "win32":
+        return None
+    import ctypes
+
+    @ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_uint32)
+    def closing(event: int) -> int:
+        if event != 2:  # CTRL_CLOSE_EVENT
+            return 0
+        call()
+        time.sleep(4.5)  # it gives us 5 s; a normal end comes first
+        return 1
+
+    ctypes.windll.kernel32.SetConsoleCtrlHandler(closing, 1)
+    return closing
+
+
 def when_stdin_closes(call) -> None:
     def wait() -> None:
         with contextlib.suppress(OSError):
@@ -145,6 +164,7 @@ async def run(config: Config, sockets: list[socket.socket], open_browser: bool, 
             loop.add_signal_handler(getattr(signal, name), hub.ended.set)
         except NotImplementedError:  # Windows
             signal.signal(getattr(signal, name), lambda *_: loop.call_soon_threadsafe(hub.ended.set))
+    closing = when_window_closes(lambda: loop.call_soon_threadsafe(hub.ended.set))  # noqa: F841: Windows calls it, so it must stay
     if until_stdin_closes:
         when_stdin_closes(lambda: loop.call_soon_threadsafe(hub.ended.set))
     serving = [asyncio.create_task(server.serve([s])) for server, s in zip(servers, sockets, strict=True)]

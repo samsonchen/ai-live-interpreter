@@ -36,8 +36,8 @@ ECHOES = 5
 AUDIO_SIZE = 3212  # one frame: 100 ms of sound and its header
 EDGE = "api.trycloudflare.com"
 ADDRESS = re.compile(r"https://[a-z0-9]+(?:-[a-z0-9]+)+\.trycloudflare\.com")
-# Ctrl-C in the terminal must not reach cloudflared: the goodbyes to the phones still go through it.
-OWN_GROUP = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if sys.platform == "win32" else {"start_new_session": True}
+# Ctrl-C in the terminal, or closing its window, must not reach cloudflared: the goodbyes to the phones still go through it.
+OWN_GROUP = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {"start_new_session": True}
 INSTALL = {"darwin": "brew install cloudflared", "win32": "winget install --id Cloudflare.cloudflared (then open a new terminal)"}
 
 
