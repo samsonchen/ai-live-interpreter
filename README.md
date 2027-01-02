@@ -6,13 +6,14 @@ the others say in their own language.
 The program runs on the host's own computer. It uses ElevenLabs for speech recognition and the Claude API for translation.
 Chinese is always Traditional Chinese.
 
-**It is still being built.** Phones can join in two ways:
+**It is still being built.** Phones can join in three ways:
 
 - **On the same network.** Their browser first warns that the connection isn't private, because the program makes its own
   certificate. Choose to continue.
 - **Through a temporary public address** from Cloudflare, without a warning. Install
   [cloudflared](https://developers.cloudflare.com/tunnel/downloads/) and add `--tunnel quick`. Anyone who has the address can
   join while the program runs. The address is new at every start. Cloudflare offers this for testing only.
+- **Through your own fixed address**, with a Cloudflare named tunnel: see [below](#your-own-address).
 
 ## Try it
 
@@ -30,6 +31,37 @@ Without keys, this plays a script instead:
 ```bash
 uv run ai-live-interpreter --stt fake --translator fake
 ```
+
+## Your own address
+
+You need a domain whose DNS is on Cloudflare; a free account is enough. Set it up once, with your own names:
+
+```bash
+cloudflared tunnel login
+cloudflared tunnel create my-tunnel                          # prints the tunnel's ID
+cloudflared tunnel route dns my-tunnel talk.example.com
+```
+
+Then write `~/.cloudflared/my-tunnel.yml`. Any name works except `config.yml` and `config.yaml`.
+
+```yaml
+tunnel: <the tunnel's ID>
+credentials-file: /Users/<you>/.cloudflared/<the tunnel's ID>.json
+ingress:
+  - hostname: talk.example.com
+    service: http://127.0.0.1:8000
+  - service: http_status:404
+```
+
+From then on:
+
+```bash
+uv run ai-live-interpreter --cloudflare-tunnel-config ~/.cloudflared/my-tunnel.yml
+```
+
+The program starts and stops the tunnel. If the tunnel breaks, phones come back by themselves. The link has a new code at the end at
+every start, so people scan the QR code each time. Use the tunnel on one computer at a time, and keep the `.json` file secret:
+whoever has it can use your address.
 
 ## What it costs
 

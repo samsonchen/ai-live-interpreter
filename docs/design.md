@@ -544,10 +544,14 @@ Core makes its own certificate for the private address, and browsers show a warn
   mention WebSocket, which is why G1 exists. The UI must call it "for trying out", not "recommended".
 - **Before showing a QR code**, Core tests the public address with audio-sized WebSocket messages that must come back. That
   also covers loading pages, and phones send nothing by POST. Quick Tunnel: up to 5 tries with a new tunnel each time, then
-  the private address remains. Named: show the problem and keep trying.
+  the private address remains. Named: after two failed tries (two minutes or so at most), the host page says so and shows the
+  private address; Core keeps trying, and the public address returns when it works.
 - Core never looks up a new Quick Tunnel name itself. Asked too early, resolvers remember "not found" for a while.
 - If a Quick Tunnel restarts, the address changes and phones can't follow. The host page must say so and show a new QR
-  code. With a named tunnel, phones reconnect by themselves.
+  code. With a named tunnel, phones reconnect by themselves. Its address may always open the WebSocket, even before the
+  new test has passed.
+- The named tunnel is chosen with `--cloudflare-tunnel-config FILE`, as in simple-ars. Of several hostnames in the file, the
+  first one that points to this port is used.
 - Check the named tunnel's config as simple-ars does: readable, credentials file present, hostname pointing to this
   port. A Quick Tunnel refuses to start while `~/.cloudflared/config.yaml` or `config.yml` exists; detect that and
   explain it.
@@ -583,7 +587,7 @@ AI_INTERPRETER_HOST_KEY=               # empty: random on every start
 ### Core command line
 
 ```
-ai-live-interpreter [--port 8000] [--tunnel quick|named|none] [--tunnel-config FILE]
+ai-live-interpreter [--port 8000] [--tunnel none|quick | --cloudflare-tunnel-config FILE]
                     [--translator anthropic|local] [--stt elevenlabs|local]
                     [--ui-language en|zh-TW] [--data-dir DIR] [--no-browser]
                     [--version] [--agent-mode] [--feature NAME=on|off]... [--list-features] [--check]

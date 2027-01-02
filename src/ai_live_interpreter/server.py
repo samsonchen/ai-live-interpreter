@@ -137,12 +137,12 @@ class Hub:
     def origins(self) -> set[str]:
         local = {f"http://{host}:{self.config.port}" for host in LOCAL_HOSTS}
         network = {f"https://{self.config.address}:{self.config.port}"} if self.config.address else set()
-        return local | network | ({self.public_url} if self.public_url else set())
+        return local | network | ({self.public_url, self.config.fixed_url} - {""})
 
     def address(self) -> dict:
         """Where phones can join now, for the host page. Without a QR code while the tunnel is getting its address."""
         if self.public_url:
-            reach = "moved" if self.moved else "public"
+            reach = "fixed" if self.config.fixed_url else "moved" if self.moved else "public"
         elif self.tunnel in (tunnel.STARTING, tunnel.DOWN):
             return {"reach": "starting", "join_url": "", "qr": ""}
         else:

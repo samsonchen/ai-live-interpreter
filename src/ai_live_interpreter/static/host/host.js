@@ -81,7 +81,7 @@ function draw() {
   if (session.qr && $("qr").src !== session.qr) $("qr").src = session.qr;
   $("url").textContent = session.join_url;
   $("open").href = session.local_join_url;
-  $("reach").textContent = { starting: t("reach_starting"), public: t("reach_public"), moved: t("reach_moved"), network: t("reach_network"), computer: t("reach_computer") }[session.reach];
+  $("reach").textContent = { starting: t("reach_starting"), public: t("reach_public"), fixed: t("reach_fixed"), moved: t("reach_moved"), network: t("reach_network"), computer: t("reach_computer") }[session.reach];
   $("failed").hidden = !session.tunnel_failed;
   $("count").textContent = people.length || "";
   $("nobody").hidden = people.length > 0;

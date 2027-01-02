@@ -27,6 +27,7 @@ Don't reopen a settled decision without asking Samson. Add new ones at the end w
 | D19 | Local recognition repeats ordinary transcription calls on the sentence so far, instead of using vLLM's realtime WebSocket. Proposed by Claude; measured on 2027-01-01 (m0-results.md). | For Qwen3-ASR, that WebSocket waits for 5 seconds of audio before giving any text (design.md §7.3). With repeated calls, the first text came after about 0.6 s. |
 | D20 | Everybody gives a name before joining; no "Guest 1" | The session looks like a conversation, and that needs to show who is speaking. |
 | D21 | A sentence in a language that none of the phones that heard it is set to belongs to nobody. It is shown without a name, as original and translation. | The program knows phones, not voices, so no phone may claim it. In such conversations some things are said in another language, mostly English, and the original wording matters. |
+| D22 | The named tunnel is chosen with `--cloudflare-tunnel-config FILE`, not `--tunnel named` | The same option as in simple-ars. |
 
 ## Open
 
