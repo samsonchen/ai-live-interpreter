@@ -2,11 +2,12 @@
 
   uv run --with playwright tools/ui_check.py [--shots DIR]
 """
-import argparse, json, pathlib, sys, tempfile, threading, time
+import argparse, json, os, pathlib, sys, tempfile, threading, time
 
 import uvicorn
 from playwright.sync_api import expect, sync_playwright
 
+os.environ["AI_LIVE_INTERPRETER_CONSOLE_LANG"] = "zh-TW"
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / "tests"))
 from ai_live_interpreter_console import desktop
 from ai_live_interpreter_console.app import create_app
@@ -47,7 +48,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary, sync_
         time.sleep(0.02)
     browser = p.chromium.launch(channel="chrome")
     problems = []
-    page = browser.new_context(viewport={"width": 1280, "height": 860}, locale="zh-TW").new_page()
+    page = browser.new_context(viewport={"width": 1280, "height": 860}, locale="en-US").new_page()
     page.set_default_timeout(8000)
     page.on("console", lambda m: problems.append(m.text) if m.type in ("error", "warning") else None)
     page.on("pageerror", lambda e: problems.append(str(e)))
@@ -70,12 +71,11 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary, sync_
             shot(name, full)
 
     page.goto(f"http://127.0.0.1:{args.port}/")
-    expect(page.locator("[data-lang=zh-TW]")).to_have_class("primary big")  # the browser's language is the first choice
-    shot("1-welcome")
-    page.click("[data-lang=en]")
+    expect(page.locator("html")).to_have_attribute("lang", "zh-TW")  # the computer's language, not the browser's
+    shot("1-first")
     expect(page.locator("#start")).to_be_disabled()
     both("2-first-start")
-    print("ok  welcome, and what is missing before the first start")
+    print("ok  the language, and what is missing before the first start")
 
     page.click("#get-cloudflared")
     expect(page.locator("#cloudflared progress")).to_be_visible()

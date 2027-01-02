@@ -3,7 +3,6 @@ import socket
 import subprocess
 import sys
 import urllib.request
-from pathlib import Path
 
 from ai_live_interpreter_console.files import Store
 from ai_live_interpreter_console.session import Session
@@ -37,6 +36,17 @@ def test_tunnel_changes(session, plan):
     assert state["join_url"] == "https://a.trycloudflare.com/j/a" and state["tunnel_problem"] is None
     state = until(lambda: (s := session.state())["tunnel_state"] == "down" and s)
     assert state["tunnel_problem"] == "cloudflared_ended" and "192.168" in state["join_url"]
+
+
+def test_host_page_in_the_computers_language_or_the_chosen_one(session, folder, plan, monkeypatch):
+    monkeypatch.setattr("ai_live_interpreter_console.session.system_language", lambda: "zh-TW")
+    for chosen, language in (("", "zh-TW"), ("en", "en")):
+        session.store.change({"language": chosen})
+        session.start()
+        until(lambda: (folder / "started.jsonl").exists() and len(started(folder)) == (1 if not chosen else 2))
+        session.stop()
+        args = started(folder)[-1]["args"]
+        assert args[args.index("--ui-language") + 1] == language
 
 
 def test_problem_at_the_start_and_a_crash(session, plan):

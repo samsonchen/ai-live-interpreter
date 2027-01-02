@@ -47,8 +47,4 @@ progress { width: 100%; height: 6px; accent-color: var(--accent); }
 .section-foot .result { flex: 1 1 auto; min-width: 0; }
 .setting-line { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); }
 .narrow { max-width: 168px; }
-.welcome { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); text-align: center; padding: var(--sp-10) var(--sp-6); }
-.welcome .mark { width: 40px; height: 40px; border-radius: var(--r-lg); background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; }
-.welcome .actions { margin-top: var(--sp-2); }
-.welcome button { min-width: 140px; }
 @media (max-width: 860px) { .section { grid-template-columns: 1fr; gap: var(--sp-4); } .choice-body { padding-left: var(--sp-4); } }

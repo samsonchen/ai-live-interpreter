@@ -5,8 +5,6 @@ from __future__ import annotations
 import argparse
 import contextlib
 import json
-import locale
-import os
 import signal
 import socket
 import subprocess
@@ -19,6 +17,7 @@ import uvicorn
 
 from . import __version__
 from .app import NAME, create_app
+from .desktop import system_language
 from .files import data_dir
 
 HOST = "127.0.0.1"
@@ -31,18 +30,8 @@ TEXT = {
 }
 
 
-def chinese() -> bool:
-    """The start files pass the system's language on. Any Chinese setting shows Traditional Chinese."""
-    name = os.environ.get("AI_LIVE_INTERPRETER_CONSOLE_LANG", "")
-    if not name:
-        with contextlib.suppress(ValueError):
-            name = locale.getlocale()[0] or ""
-        name = name or os.environ.get("LC_ALL") or os.environ.get("LANG") or ""
-    return name.lower().startswith(("zh", "chinese"))
-
-
 def say(key: str, **values) -> None:
-    print(TEXT[key][chinese()].format(**values), flush=True)
+    print(TEXT[key][system_language() == "zh-TW"].format(**values), flush=True)
 
 
 def already_running(port: int) -> bool:

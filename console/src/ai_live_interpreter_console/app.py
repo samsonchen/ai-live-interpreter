@@ -69,7 +69,7 @@ def create_app(folder: Path, port: int, session: Session | None = None, download
     @app.get("/api/state")
     def state() -> dict:
         values, cloudflared = store.shown(), downloader.state()
-        return {"version": __version__, "core_version": CORE_VERSION, "system": sys.platform, "settings": store.settings, "values": values,
+        return {"version": __version__, "core_version": CORE_VERSION, "system": sys.platform, "system_language": desktop.system_language(), "settings": store.settings, "values": values,
                 "cloudflared": cloudflared, "missing": missing(store.settings, values, cloudflared["found"]), "session": session.state()}
 
     @app.post("/api/settings")

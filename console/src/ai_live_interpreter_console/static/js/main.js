@@ -1,5 +1,5 @@
 // The frame: sidebar, language, asking for the state again and again.
-import { S, api, button, el, header, loadTexts, notice, post, t, toast } from "./core.js";
+import { S, api, el, header, loadTexts, notice, post, t, toast } from "./core.js";
 import { icon } from "./icons.js";
 import * as session from "./session.js";
 import * as settings from "./settings.js";
@@ -24,12 +24,6 @@ function tabs() {
   return [tab("session"), el("div", { class: "tab-sep" }), tab("settings"), tab("about")];
 }
 
-function welcome() {
-  return el("div", { class: "area-doc" }, el("div", { class: "panel welcome", id: "welcome" }, el("div", { class: "mark" }, icon("globe", 20)),
-    el("h2", {}, "Welcome · 歡迎"), el("p", { class: "hint" }, "Which language do you want here? · 您想使用哪一種語言？"),
-    el("div", { class: "actions" }, LANGUAGES.map(([code, name]) => button(name, { class: code === S.lang ? "primary big" : "big", "data-lang": code, onclick: () => speak(code) })))));
-}
-
 async function speak(lang) {
   try {
     await S.update(post("/api/settings", { settings: { language: lang } }));
@@ -40,7 +34,7 @@ async function speak(lang) {
 
 S.draw = () => {
   drawn = session.signature();
-  main = el("main", { class: "content-inner" }, S.state.settings.language ? AREAS[S.area][0]() : welcome());
+  main = el("main", { class: "content-inner" }, AREAS[S.area][0]());
   const language = el("select", { "aria-label": t("language"), onchange: (e) => speak(e.target.value) }, LANGUAGES.map(([code, name]) => el("option", { value: code }, name)));
   language.value = S.lang;
   document.getElementById("app").replaceChildren(el("div", { class: "frame" },
@@ -67,7 +61,7 @@ S.update = async (answer = api("GET", "/api/state")) => {
 function redraw() {
   // Settings are never drawn again under somebody who is typing; only the sidebar follows.
   if (drawn === session.signature()) return session.tick();
-  if (S.area === "session" && S.state.settings.language) S.draw();
+  if (S.area === "session") S.draw();
   else document.querySelector(".tabs")?.replaceChildren(...tabs());
 }
 
@@ -85,6 +79,6 @@ async function poll() {
 }
 
 S.state = await api("GET", "/api/state");
-await loadTexts(S.state.settings.language || (navigator.language.toLowerCase().startsWith("zh") ? "zh-TW" : "en"));
+await loadTexts(S.state.settings.language || S.state.system_language);
 S.draw();
 poll();

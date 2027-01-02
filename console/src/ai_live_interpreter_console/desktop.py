@@ -1,7 +1,8 @@
-"""This computer's own file dialog, and opening a folder. Adapted from simple-ars."""
+"""This computer's language, its own file dialog, and opening a folder. Adapted from simple-ars."""
 
 from __future__ import annotations
 
+import functools
 import os
 import subprocess
 import sys
@@ -10,6 +11,25 @@ from pathlib import Path
 
 class NoDialog(Exception):
     """The dialog could not be shown."""
+
+
+@functools.cache
+def system_language() -> str:
+    """Any Chinese setting gives Traditional Chinese, anything else English. The start files pass it on."""
+    name = os.environ.get("AI_LIVE_INTERPRETER_CONSOLE_LANG", "")
+    try:
+        if not name and sys.platform == "win32":
+            import ctypes
+
+            chinese = ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x04
+            name = "zh" if chinese else "en"
+        elif not name and sys.platform == "darwin":  # LANG in a terminal is often English on a Chinese Mac
+            said = subprocess.run(["defaults", "read", "-g", "AppleLanguages"], capture_output=True, text=True, timeout=5).stdout
+            name = said.strip('( \n"')
+    except (OSError, subprocess.SubprocessError):
+        pass
+    name = name or os.environ.get("LC_ALL") or os.environ.get("LANG") or ""
+    return "zh-TW" if name.lower().startswith("zh") else "en"
 
 
 def quoted(text: str) -> str:

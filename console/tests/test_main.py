@@ -64,3 +64,21 @@ def test_file_dialog(system):
         assert desktop.choose_config("t", system, run([{}])) == ""
     with pytest.raises(desktop.NoDialog):
         desktop.choose_config("t", system, run([{"returncode": 2, "stderr": "no"}]))
+
+
+@pytest.mark.parametrize("given, language", [("zh-TW", "zh-TW"), ("zh_CN.UTF-8", "zh-TW"), ("en", "en"), ("de-DE", "en")])
+def test_language_of_the_start_file(given, language, monkeypatch):
+    monkeypatch.setenv("AI_LIVE_INTERPRETER_CONSOLE_LANG", given)
+    desktop.system_language.cache_clear()
+    assert desktop.system_language() == language
+    desktop.system_language.cache_clear()
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="asks macOS")
+@pytest.mark.parametrize("said, language", [('(\n    "zh-Hant-TW",\n    "en-TW"\n)\n', "zh-TW"), ('(\n    "en-TW",\n    "zh-Hant-TW"\n)\n', "en")])
+def test_language_of_a_mac(said, language, monkeypatch):
+    monkeypatch.delenv("AI_LIVE_INTERPRETER_CONSOLE_LANG", raising=False)
+    monkeypatch.setattr(desktop.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=said))
+    desktop.system_language.cache_clear()
+    assert desktop.system_language() == language
+    desktop.system_language.cache_clear()

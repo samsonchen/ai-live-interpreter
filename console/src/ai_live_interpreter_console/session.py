@@ -11,6 +11,7 @@ import threading
 import time
 from pathlib import Path
 
+from .desktop import system_language
 from .files import PREFIX, Store
 
 LINES = ("PROGRESS_JSON", "TUNNEL_JSON", "READY_JSON", "PROBLEM_JSON", "CHECK_JSON")
@@ -69,7 +70,7 @@ class Session:
             if self._process:
                 return False
             settings = self.store.settings
-            ui = ["--ui-language", settings["language"] or "en"]
+            ui = ["--ui-language", settings["language"] or system_language()]
             log = self._log()
             with contextlib.suppress(OSError):
                 if log.exists() and log.stat().st_size > 2_000_000:

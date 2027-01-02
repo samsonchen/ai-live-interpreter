@@ -669,7 +669,8 @@ English and Traditional Chinese.
 - **cloudflared:** find it, or offer to download it.
 - **Problems:** each `TUNNEL_JSON` or setup code becomes a sentence with the next step, in both languages.
 
-Areas, as in simple-ars Console (D24): **Session** (start, progress, links, stop), **Settings**, **About**. First it asks for the language.
+Areas, as in simple-ars Console (D24): **Session** (start, progress, links, stop), **Settings**, **About**. It starts in the
+computer's language, without asking; the sidebar has the control to change it.
 
 It starts Core as a child process with `--stop-when-stdin-closes`, reads its JSON lines and stops it by closing its input, so Core also ends
 if Console crashes. Core gets no `AI_INTERPRETER_*` variables from outside: what the page shows is what Core uses. The **Test** buttons
