@@ -135,6 +135,8 @@ try:
         small.click("#join")
         expect(small.locator("#mute-state")).to_contain_text("Micrô")
         assert small.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        line, mute = small.locator("#session .credit").bounding_box(), small.locator("#mute").bounding_box()
+        assert line["height"] < 24 and mute["y"] + mute["height"] + 8 <= line["y"] and line["y"] + line["height"] <= 568, (line, mute)
         shot(small, "small")
         wrong = page("es")
         wrong.goto(join_url[:-3] + "xyz")

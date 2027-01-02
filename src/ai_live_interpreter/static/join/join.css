@@ -38,7 +38,7 @@ article.foreign p { margin-top: 0; background: var(--raised); border-color: tran
 article.foreign span { display: block; }
 article.foreign span + span { font-size: 17px; color: var(--second); }
 article .note { font-size: 13px; color: var(--red); margin-top: 2px; }
-#newest { position: absolute; left: 50%; transform: translateX(-50%); bottom: 190px; min-height: 40px; }
+#newest { position: absolute; left: 50%; transform: translateX(-50%); bottom: 218px; min-height: 40px; }
 #own { min-height: 1.5em; margin: 6px 0 0; font-size: 15px; line-height: 1.5; color: var(--second); white-space: nowrap; overflow: hidden; }
 #own.old { opacity: 0; transition: opacity 1s; }
 footer { border-top: 1px solid var(--hairline); padding-top: 4px; }
@@ -64,6 +64,7 @@ footer { border-top: 1px solid var(--hairline); padding-top: 4px; }
 .muted #mute { background: var(--card); border: 2px solid var(--red); color: var(--red); }
 .muted #mute .slash { display: inline; }
 #hint { margin: 8px 0 4px; }
+#session .credit { margin: 10px 0 0; white-space: nowrap; }
 
 /* Ended */
 #over { padding-top: 30vh; display: grid; gap: 24px; text-align: center; }
@@ -75,5 +76,5 @@ dialog::backdrop { background: rgb(0 0 0 / .35); }
 
 @media (max-height: 480px) {
   #mute { min-height: 56px; }
-  #newest { bottom: 130px; }
+  #newest { bottom: 158px; }
 }
