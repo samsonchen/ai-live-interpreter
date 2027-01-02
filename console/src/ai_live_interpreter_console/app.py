@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import CORE_VERSION, __version__, desktop
+from . import CORE_VERSION, __version__, desktop, tunnelzip
 from .cloudflared import Downloader
 from .files import NotUsable, Store
 from .session import Session
@@ -101,10 +101,42 @@ def create_app(folder: Path, port: int, session: Session | None = None, download
     @app.post("/api/choose-config")
     def choose_config(body: dict) -> dict:
         try:
-            path = desktop.choose_config(str(body.get("title", ""))[:200])
+            path = desktop.choose_file(str(body.get("title", ""))[:200])
         except desktop.NoDialog:
             return {"error": "no_dialog"}
         return {"path": path}
+
+    waiting: list[tunnelzip.TunnelZip] = []  # a zip whose files would replace others, until the person decides
+
+    def installed(tunnel: tunnelzip.TunnelZip) -> dict:
+        path = tunnelzip.install(tunnel, Path.home() / ".cloudflared")
+        store.change({"tunnel": "named", "tunnel_config": str(path), "tunnel_address": ""})
+        return {"path": str(path)}
+
+    @app.post("/api/import-tunnel")
+    def import_tunnel(body: dict) -> dict:
+        """{"path"}: done; "" after Cancel. {"replace": [names]}: these are there and different; ask, then call …/replace."""
+        waiting.clear()
+        try:
+            path = desktop.choose_file(str(body.get("title", ""))[:200], desktop.ZIPS)
+            if not path:
+                return {"path": ""}
+            tunnel = tunnelzip.read(Path(path))
+            if names := tunnelzip.different(tunnel, Path.home() / ".cloudflared"):
+                waiting.append(tunnel)
+                return {"replace": names}
+            return installed(tunnel)
+        except desktop.NoDialog:
+            return {"error": "no_dialog"}
+        except tunnelzip.BadZip as error:
+            return {"error": error.reason}
+
+    @app.post("/api/import-tunnel/replace")
+    def replace_tunnel() -> dict:
+        try:
+            return installed(waiting.pop()) if waiting else {"path": ""}
+        except tunnelzip.BadZip as error:
+            return {"error": error.reason}
 
     @app.post("/api/start")
     def start() -> dict:

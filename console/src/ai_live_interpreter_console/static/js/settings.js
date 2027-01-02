@@ -1,5 +1,5 @@
 // Settings: who recognizes and translates, how phones join, the rest. Each section is saved by itself.
-import { S, busy, button, el, header, notice, post, problemText, t, toast } from "./core.js";
+import { S, SITE, busy, button, el, header, notice, post, problemText, t, toast } from "./core.js";
 import { icon } from "./icons.js";
 import { tunnelIcon } from "./session.js";
 
@@ -76,21 +76,45 @@ function local(prefix) {
   return [field(`${prefix}_url`, { placeholder: `http://192.168.1.20:${prefix === "stt" ? 8001 : 8002}/v1` }, t("field.url_hint")), field(`${prefix}_model`, { placeholder: t("field.model_empty") }), keyField(`${prefix}_key`)];
 }
 
+// The file is chosen: does its address lead here?
+async function checkFile() {
+  const answer = await post("/api/check/tunnel");
+  await S.update();
+  S.draw();
+  if (!answer.ok) say(notice("error", problemText(answer)));
+}
+function say(node) {
+  document.querySelector("#form-tunnel .section-foot").before(node);
+  node.scrollIntoView({ block: "nearest" });
+}
+
+async function chooseFile() {
+  const chosen = await post("/api/choose-config", { title: t("tunnel.choose_title") });
+  if (chosen.error) throw new Error(t("tunnel.no_dialog"));
+  if (!chosen.path) return;
+  await S.update(post("/api/settings", { settings: { tunnel: "named", tunnel_config: chosen.path, tunnel_address: "" } }));
+  await checkFile();
+}
+
+async function imported(answer) {
+  document.getElementById("replace")?.remove();
+  if (answer.error) throw new Error(t(answer.error === "no_dialog" ? "tunnel.no_dialog" : `zip.${answer.error}`));
+  if (answer.replace) {
+    return say(el("div", { id: "replace" }, notice("warn", t("zip.replace", { files: answer.replace.join(", ") }), el("div", { class: "actions" },
+      button(t("zip.replace_yes"), { class: "small", id: "replace-yes", onclick: (e) => busy(e.currentTarget, async () => imported(await post("/api/import-tunnel/replace"))) }),
+      button(t("zip.replace_no"), { class: "small ghost", onclick: () => document.getElementById("replace").remove() })))));
+  }
+  if (answer.path) await checkFile();
+}
+
 function tunnelFile() {
   const { tunnel_config: file, tunnel_address: address } = S.state.settings;
   return [
     file ? el("p", { class: "path" }, file) : el("p", { class: "hint" }, t("tunnel.no_file")),
     address && el("p", { class: "status-line ok" }, t("tunnel.address", { address: address.replace("https://", "") })),
-    el("div", { class: "actions" }, button(t("tunnel.choose"), { id: "choose-file", icon: "file", onclick: (e) => busy(e.currentTarget, async () => {
-      const chosen = await post("/api/choose-config", { title: t("tunnel.choose_title") });
-      if (chosen.error) throw new Error(t("tunnel.no_dialog"));
-      if (!chosen.path) return;
-      await S.update(post("/api/settings", { settings: { tunnel: "named", tunnel_config: chosen.path, tunnel_address: "" } }));
-      const answer = await post("/api/check/tunnel");
-      await S.update();
-      S.draw();
-      if (!answer.ok) document.querySelector("#form-tunnel .section-foot").before(notice("error", problemText(answer)));
-    }) }), link("https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/create-local-tunnel/", t("tunnel.how"))),
+    el("div", { class: "actions" }, button(t("tunnel.choose"), { id: "choose-file", icon: "file", onclick: (e) => busy(e.currentTarget, chooseFile) }),
+      button(t("tunnel.import"), { id: "import-zip", icon: "upload", onclick: (e) => busy(e.currentTarget, async () => imported(await post("/api/import-tunnel", { title: t("tunnel.import_title") }))) })),
+    el("p", { class: "hint" }, t("tunnel.import_hint"), " ", link(`${SITE()}quick-start.html#own-address`, t("tunnel.how"))),
   ];
 }
 

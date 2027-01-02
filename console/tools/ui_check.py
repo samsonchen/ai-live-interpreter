@@ -15,6 +15,7 @@ from ai_live_interpreter_console.cloudflared import Downloader
 from ai_live_interpreter_console.files import Store, data_dir
 from ai_live_interpreter_console.session import Session
 from conftest import FAKE, READY, started
+from test_tunnelzip import good
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--shots", type=pathlib.Path)
@@ -41,7 +42,10 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary, sync_
 
     plan()
     session, download = Session(Store(folder), FAKE), Download(folder)
-    desktop.choose_config = lambda title: FILE
+    home = pathlib.Path(temporary) / "home"
+    cloudflared_folder = home / ".cloudflared"
+    pathlib.Path.home = staticmethod(lambda: home)  # never the real .cloudflared
+    desktop.choose_file = lambda title, kind=desktop.CONFIGS: str(good(pathlib.Path(temporary))) if kind is desktop.ZIPS else FILE
     server = uvicorn.Server(uvicorn.Config(create_app(folder, args.port, session, download), port=args.port, log_level="warning", lifespan="off"))
     threading.Thread(target=server.run, daemon=True).start()
     while not server.started:
@@ -84,8 +88,8 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary, sync_
     expect(page.locator("#cloudflared")).to_have_count(0)
     print("ok  cloudflared")
 
-    page.locator(".line button").first.click()
-    expect(page.locator("#services")).to_be_in_viewport()
+    expect(page.locator("main .line button, main .line a")).to_have_count(0)  # changes are made in Settings only
+    page.click("[data-area=settings]")
     plan(check={"stt": {"ok": False, "code": "key_refused", "text": "t"}, "translator": {"ok": True, "label": "Claude"}, "tunnel:8000":
                 {"ok": False, "code": "config_port", "service": "http://localhost:8123", "text": "t"}, "tunnel:8123": {"ok": True, "label": "https://talk.example.com"}})
     page.fill("[name=elevenlabs_key]", "SECRET-ONE")
@@ -112,6 +116,16 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary, sync_
     expect(page.locator("#form-tunnel .path")).to_have_text(FILE)
     expect(page.locator("#form-tunnel .status-line.ok")).to_contain_text("talk.example.com")
     both("5-settings", True)
+    page.click("#import-zip")
+    expect(page.locator("#form-tunnel .path")).to_have_text(str(cloudflared_folder / "talk.yml"))
+    (cloudflared_folder / "talk.yml").write_text("mine")
+    page.click("#import-zip")
+    expect(page.locator("#replace")).to_contain_text("talk.yml")
+    shot("5-replace")
+    page.click("#replace-yes")
+    expect(page.locator("#replace")).to_have_count(0)
+    expect(page.locator("#form-tunnel .status-line.ok")).to_contain_text("talk.example.com")
+    assert "credentials-file" in (cloudflared_folder / "talk.yml").read_text(encoding="utf-8")
     page.locator("#form-tunnel label.radio", has_text="Temporary address").click()
     page.click("#form-tunnel .primary")
     print("ok  settings: keys never come back, tests and their answers, the tunnel's file")

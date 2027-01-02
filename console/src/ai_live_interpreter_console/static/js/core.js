@@ -3,6 +3,10 @@ import { icon } from "./icons.js";
 
 export const S = { state: null, lang: "en", texts: {}, area: "session", draw: null };
 
+// The website, in the language of the page.
+export const REPO = "https://github.com/samsonchen/ai-live-interpreter";
+export const SITE = () => `https://samsonchen.github.io/ai-live-interpreter/${S.lang === "zh-TW" ? "zh-tw/" : ""}`;
+
 export function t(key, values = {}) {
   return (S.texts[key] ?? key).replace(/\{(\w+)\}/g, (all, name) => (name in values ? String(values[name]) : all));
 }

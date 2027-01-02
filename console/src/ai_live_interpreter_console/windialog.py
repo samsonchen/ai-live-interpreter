@@ -1,4 +1,4 @@
-"""The Windows file dialog, run as its own short Python process by filedialog.py. Adapted from simple-ars.
+"""The Windows file dialog, run as its own short Python process by desktop.py. Adapted from simple-ars.
 
     python -I windialog.py TITLE START_DIR FILTER
 
