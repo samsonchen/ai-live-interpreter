@@ -51,7 +51,7 @@ try:
             assert phone.evaluate("isSecureContext")
             phone.click("#join")
             phones.append(phone)
-        expect(phones[1].locator("article.committed p").first).to_contain_text("[zh-TW→en]", timeout=15000)
+        expect(phones[1].locator("article.committed:not(.mine) p").first).to_contain_text("[zh-TW→en]", timeout=15000)
         expect(phones[0].locator("#mute-state")).to_contain_text("麥克風開啟")
         print("ok  two phones with microphones read each other through it")
         assert phones[0].goto(re.sub("/j/.*", "/host", join_url)).status == 404

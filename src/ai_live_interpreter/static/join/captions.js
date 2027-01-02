@@ -1,5 +1,5 @@
-// What others say, only in this phone's language. A line only ever moves to a newer revision.
-// The person's own words appear in one small line, just long enough to see that they were heard correctly.
+// A conversation in this phone's language: what others say on the left, the person's own finished sentences on the right.
+// A line only ever moves to a newer revision. While the person speaks, their words appear in one small line below.
 import { t } from "./i18n.js";
 
 const MOST = 200;
@@ -28,17 +28,20 @@ export class Captions {
   }
 
   show(segment, { myId, language }) {
-    if (segment.speaker.id === myId) return this.#showOwn(segment, language);
+    const mine = segment.speaker.id === myId;
+    if (mine) this.#showOwn(segment, language);
+    if (mine && segment.state !== "committed") return;
     let line = this.#lines.get(segment.id);
     if (line && line.rev >= segment.rev) return;
     if (!line) line = this.#add(segment.id, segment.speaker.id, language);
     line.rev = segment.rev;
-    line.article.className = segment.state;
+    line.article.className = `${segment.state}${mine ? " mine" : ""}`;
     line.who = segment.speaker;
     line.untranslated = segment.untranslated;
     if (line.text.textContent !== segment.text) line.text.textContent = segment.text;
     if (segment.untranslated) line.text.lang = segment.lang;
     this.#label(line);
+    this.#names();
     if (this.follow) this.toNewest();
     else this.newest.hidden = false;
   }
@@ -65,7 +68,7 @@ export class Captions {
   #names() {
     let before = null;
     for (const article of this.box.querySelectorAll("article")) {
-      article.firstElementChild.hidden = article.dataset.speaker === before;
+      article.firstElementChild.hidden = article.dataset.speaker === before || article.classList.contains("mine");
       before = article.dataset.speaker;
     }
   }

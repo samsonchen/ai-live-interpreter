@@ -48,11 +48,14 @@ try:
             phone.fill("#name", name)
             shot(phone, f"join-{name or 'guest'}")
             phone.click("#join")
-        expect(ann.locator("article.committed p").first).to_contain_text("[zh-TW→en]", timeout=10000)
-        expect(ann.locator("article h3").first).to_have_text("Mei")
+        expect(ann.locator("article.committed:not(.mine) p").first).to_contain_text("[zh-TW→en]", timeout=10000)
+        expect(ann.locator("article:not(.mine) h3").first).to_have_text("Mei")
         expect(mei.locator("#own")).to_contain_text("我們明天三點開會。")
-        expect(mei.locator("article p", has_text="我們明天三點開會。")).to_have_count(0)  # not in the list
-        expect(mei.locator("article h3").first).to_contain_text("訪客 2")
+        mine = mei.locator("article.mine p").first
+        expect(mine).to_have_text("我們明天三點開會。")
+        box, theirs = mine.bounding_box(), mei.locator("article:not(.mine) p").first.bounding_box()
+        assert box["x"] + box["width"] > 360 and theirs["x"] < 30, (box, theirs)  # a conversation: own words on the right
+        expect(mei.locator("article:not(.mine) h3").first).to_contain_text("訪客 2")
         print("ok  two people read each other")
         expect(host.locator("#people li")).to_have_count(2)
         shot(mei, "session-zh"), shot(ann, "session-en"), shot(host, "host")
