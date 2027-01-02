@@ -32,6 +32,8 @@ Start with `--tunnel quick`, or without it on the same network.
 - [ ] Send less noise to recognition: in the first real tests, 44% of the sound sent had no words
   ([numbers](m0-results.md#what-the-tests-cost)). Find a way that doesn't lose quiet speech.
 - [ ] Language detection (G4).
+- [ ] Two languages in Latin letters in one room, such as English and Spanish: does ElevenLabs write what was really said, or force
+  it into the language of the phone? The check for the wrong language ([design](design.md#74-crosstalk-and-duplicates)) needs the first.
 
 - [ ] The values of the check for overheard speech ([design](design.md#74-crosstalk-and-duplicates)), on real phones.
 

@@ -51,3 +51,4 @@ stops.
 - [Measurements](docs/m0-results.md)
 - [Setting up local speech recognition with Qwen3-ASR](docs/local-qwen3-asr.md)
   ([繁體中文](docs/local-qwen3-asr.zh-TW.md)); the program can't use it yet
+- The word table that tells similar languages apart is made from the sentences of [Tatoeba](https://tatoeba.org) (CC BY 2.0)

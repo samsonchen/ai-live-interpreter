@@ -168,8 +168,8 @@ Rules for this page:
 - **Language in use:** when a second person chooses a language already in the room, show once: "Someone here already
   uses Chinese. If you are sitting together, mute one phone." with the buttons **Mute mine** and **Keep on**.
 - **Wrong language:** if a person clearly speaks a language other than the chosen one, show "That didn't sound like
-  Chinese. To speak another language, change it at the top", after three such sentences in a row and at most once every 30 s **(call)**. Only the letters are
-  checked, so English on a German phone is not noticed.
+  Chinese. To speak another language, change it at the top", after three such sentences in a row and at most once every 30 s **(call)**. It uses the
+  same check as §7.4.
 - **No microphone or permission refused:** the person can stay and read. The mute button becomes "Turn on microphone".
 - **Scrolling back** stops auto-scroll and shows a "Newest" button.
 - Page text is in the chosen language, for all eight languages **(call)**.
@@ -344,7 +344,7 @@ down what was really said, even on a phone set to another language.
 | Situation | How it is recognized | Result |
 |---|---|---|
 | Same speech on two phones, any languages | Same pattern, and the other phone leads in at least 80% of the speech | Drop the fainter one |
-| One phone's text is clearly in another language's letters, the other's isn't | Overlaps in time for at least 80% of the speech | Drop the one in the wrong language, **even if it is louder**: a speakerphone may hear a person better than their own phone |
+| One phone's text is clearly in another language, the other's isn't | Overlaps in time for at least 80% of the speech | Drop the one in the wrong language, **even if it is louder**: a speakerphone may hear a person better than their own phone |
 | Same text on both phones, even if the speech is too short to compare its sound | Overlaps in time; texts at least 70% alike | Drop the one that is fainter **where they overlap**: noise can make one of them much longer |
 | Different speech at the same time | Patterns differ, or each phone leads for a part | Keep both |
 
@@ -365,8 +365,22 @@ everyday words (不錯, 謝謝). A few short words, such as 大丈夫 and 了解
 In mixed text, a word in Latin letters counts as much as one Chinese, Japanese or Korean character, so a long name such as
 "QuickTunnel" doesn't turn a Chinese sentence into an English one.
 
-**Limit:** a louder device still wins if its language uses the same letters, such as a German speakerphone that hears an
-English speaker.
+**English, Spanish, German, Vietnamese and Indonesian** share their letters, so `latin.py` tells them apart by common words and
+groups of three letters, without a service. Its table, `latin.json`, is made by `tools/build_latin_words.py` from public example
+sentences. On 25,000 other sentences:
+
+| Words | Other language noticed | Own sentence taken for another language |
+|---|---|---|
+| 1 | 27% | none of 110 |
+| 2 | 86% | none of 559 |
+| 3 | 97% | none of 1,762 |
+| 4 or more | 99.7% or more | 2 of 22,564 |
+
+These are written sentences, not recognized speech. A single English word never counts, because "Sorry" and "OK" are said in every
+language. Names count little. When the text is unclear, the louder device still wins.
+
+**Limit:** this depends on the recognizer writing what was really said. That was seen with Chinese, Japanese and English, but
+not yet tried between two languages in Latin letters.
 
 **When unsure, keep both.** An extra line is annoying; a lost sentence is worse.
 

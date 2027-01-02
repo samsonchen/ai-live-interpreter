@@ -104,6 +104,11 @@ def test_wrong_language_loses_even_at_the_same_level():
     ("How are you？", "zh-TW", True), ("3:30", "ja", False), ("內일 만나요 내일", "ko", False), ("", "en", False),
     ("這個是透過 QuickTunnel 來進行填通訊。", "en", True), ("這個是透過 QuickTunnel", "en", True), ("QuickTunnel を使います", "zh-TW", True),
     ("這個是透過 QuickTunnel 來進行穿隧通訊。", "zh-TW", False), ("QuickTunnel を使います", "ja", False), ("QuickTunnel 써요", "ko", False),
+    ("¿Cómo estás?", "en", True), ("¿Cómo estás?", "es", False), ("How are you?", "es", True), ("How are you?", "en", False),
+    ("Gracias.", "en", True), ("Sorry!", "de", False), ("OK", "es", False), ("Wie geht es dir?", "en", True),
+    ("Ich habe das Meeting gecancelt.", "de", False), ("El software de Google Meet no funciona", "es", False),
+    ("Meeting-nya di-cancel aja", "id", False), ("Anh gửi file qua email nhé", "vi", False), ("Terima kasih", "en", True),
+    ("Cảm ơn", "de", True), ("Samson Chen", "de", False), ("Microsoft Teams", "es", False), ("Good morning", "de", True),
     ("I want to go to 台北", "en", False), ("用QuickTunnel來開會", "ja", True),
 ])
 def test_other_language(text, lang, other):
@@ -268,6 +273,21 @@ def test_short_english_heard_by_the_chinese_phone_too(text, by, first):
         talk.note(id_, text, other_language(text, {"zh": "zh-TW"}.get(id_, id_)), False)
     answers = {id_: talk.settle(id_, talk.talks[id_].wrong_language) for id_ in sorted(("zh", "en"), key=lambda x: x != first)}
     assert answers == {"zh": True, "en": False}
+
+
+@pytest.mark.parametrize("seconds", [0.6, 3])
+@pytest.mark.parametrize("by", [10, -6])
+@pytest.mark.parametrize("text, speaker, other", [
+    ("¿Cómo estás?", "es", "en"), ("How are you?", "en", "es"), ("Guten Morgen.", "de", "en"), ("Terima kasih.", "id", "vi")])
+@pytest.mark.parametrize("speaker_first", [True, False])
+def test_latin_letters_heard_by_two_phones_belong_to_the_one_in_that_language(text, speaker, other, by, seconds, speaker_first):
+    talk, sound = Crosstalk(), voice(1, seconds)
+    for id_, levels in ((other, sound), (speaker, fainter(sound, by))):
+        talk.hear(id_, 10 + seconds, levels), talk.start(id_, id_, 10), talk.end(id_, 10 + seconds)
+        talk.note(id_, text, other_language(text, id_), False)
+    order = [speaker, other] if speaker_first else [other, speaker]
+    answers = {id_: talk.settle(id_, talk.talks[id_].wrong_language) for id_ in order}
+    assert answers == {speaker: False, other: True}
 
 
 def test_short_sentences_with_the_same_text_are_one():

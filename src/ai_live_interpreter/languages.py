@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 
 from .chinese import surely_chinese
+from .latin import WORD, another
 
 
 @dataclass(frozen=True)
@@ -31,13 +32,13 @@ LANGUAGES = {
     )
 }
 
-KANA, HANGUL, HAN, WORD = re.compile(r"[\u3041-\u30fa\uff66-\uff9f]"), re.compile(r"[\uac00-\ud7a3]"), re.compile(r"[\u3400-\u9fff]"), re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)?")
+KANA, HANGUL, HAN = re.compile(r"[\u3041-\u30fa\uff66-\uff9f]"), re.compile(r"[\uac00-\ud7a3]"), re.compile(r"[\u3400-\u9fff]")
 
 ASIAN = re.compile("|".join(x.pattern for x in (KANA, HANGUL, HAN)))
 
 
 def other_language(text: str, lang: str, words: int = 2) -> bool:
-    """Is the text clearly written in another language's letters? Languages that share their letters can't be told apart.
+    """Is the text clearly in another language? By its letters, and by its words between languages in Latin letters.
 
     Chinese, Japanese and Korean speakers use some English, so there it takes that many English `words`, and nothing else.
     In a mixed text, a word of another script counts as much as one Asian character: names such as "QuickTunnel" are long."""
@@ -47,7 +48,7 @@ def other_language(text: str, lang: str, words: int = 2) -> bool:
     if not size:
         return False
     if lang not in ("zh-TW", "ja", "ko"):
-        return asian > size / 2
+        return asian > size / 2 or another(ASIAN.sub(" ", text), lang)
     if not asian and spelled >= words:
         return True
     if lang == "ko":
