@@ -1,0 +1,197 @@
+import asyncio
+import math
+import random
+
+import pytest
+
+from ai_live_interpreter.dedupe import Crosstalk
+from ai_live_interpreter.languages import other_language
+from ai_live_interpreter.pipeline import Pipeline
+from ai_live_interpreter.room import COMMITTED, RETRACTED, Room
+from ai_live_interpreter.server import PhoneClock
+from ai_live_interpreter.stt.base import Heard
+from ai_live_interpreter.translate.fake import FakeTranslator
+
+
+def voice(seed, seconds):
+    """Loudness of speech for every 20 ms: syllables of different length and strength, with small gaps."""
+    rng, levels = random.Random(seed), []
+    while len(levels) < seconds * 50:
+        long, top = rng.randint(4, 14), rng.uniform(-34, -20)
+        levels += [top - 18 * abs(2 * i / long - 1) ** 2 for i in range(long)] + [-60] * rng.randint(0, 5)
+    return levels[: int(seconds * 50)]
+
+
+def mix(*sounds):
+    return [10 * math.log10(sum(10 ** (x / 10) for x in step) + 1e-6) for step in zip(*sounds, strict=True)]
+
+
+def fainter(levels, by):
+    return [x - by for x in levels]
+
+
+def table(a, b, late=0.0):
+    """Both phones hear `a` and `b` from second 10 on, as one sentence each."""
+    talk = Crosstalk()
+    for id_, phone, levels, delay in (("s1", "A", a, 0.0), ("s2", "B", b, late)):
+        talk.hear(phone, 10 + delay, [-60] * 50)
+        talk.start(id_, phone, 10 + delay)
+        talk.hear(phone, 10 + delay + len(levels) / 50, levels)
+        talk.end(id_, 10 + delay + len(levels) / 50)
+    return talk
+
+
+@pytest.mark.parametrize("by, late", [(8, 0), (15, 0.3), (15, -0.3), (22, 0.5)])
+def test_a_copy_is_dropped(by, late):
+    for first, second in (("s1", "s2"), ("s2", "s1")):  # whichever is ready first
+        sound = voice(1, 4)
+        talk = table(sound, mix(fainter(sound, by), [-55] * 200), late)
+        for id_ in ("s1", "s2"):
+            talk.talks[id_].has_text = True
+        answers = {first: talk.settle(first)}
+        answers[second] = talk.settle(second)
+        assert answers == {"s1": False, "s2": True}
+
+
+def test_two_people_at_once_both_stay():
+    for seed in range(20):
+        one, two = voice(seed, 5), voice(seed + 100, 5)
+        talk = table(mix(one, fainter(two, 12)), mix(two, fainter(one, 12)))
+        assert not talk.hidden("s1") or not talk.hidden("s2")
+        assert not talk.settle("s1") and not talk.settle("s2"), seed
+
+
+def test_an_answer_right_after_the_other_person_is_kept():
+    question, answer = voice(1, 2), voice(2, 2)
+    quiet = [-60] * 100
+    talk = table(mix(question + quiet, quiet + fainter(answer, 12)), mix(fainter(question, 12) + quiet, quiet + answer))
+    talk.hidden("s1")
+    assert not talk.settle("s2")
+
+
+def test_a_copy_stays_if_the_nearer_phone_understood_nothing():
+    sound = voice(1, 3)
+    talk = table(sound, fainter(sound, 12))
+    assert talk.hidden("s2") and not talk.settle("s2")
+    talk = table(sound, fainter(sound, 12))
+    talk.nothing("s1")
+    assert not talk.settle("s2")
+
+
+def test_a_copy_that_was_faster_is_found_later():
+    sound = voice(3, 3)
+    talk = Crosstalk()
+    talk.hear("B", 13, fainter(sound, 12)), talk.start("s1", "B", 10), talk.end("s1", 13)
+    assert not talk.settle("s1")
+    talk.hear("A", 13, sound), talk.start("s2", "A", 10), talk.end("s2", 13)
+    assert not talk.settle("s2") and talk.overheard_after_all("s2") == ["s1"] and talk.overheard_after_all("s2") == []
+
+
+def test_wrong_language_loses_even_at_the_same_level():
+    sound = voice(1, 3)
+    talk = table(sound, sound)
+    talk.hidden("s1")
+    assert talk.settle("s2", wrong_language=True)
+    talk = Crosstalk()
+    talk.hear("A", 13, sound), talk.start("s1", "A", 10), talk.end("s1", 13)
+    assert not talk.settle("s1", wrong_language=True) and talk.alone("s1")  # nobody else: the person means it
+
+
+@pytest.mark.parametrize("text, lang, other", [
+    ("這個會議幾點開始", "en", True), ("Let's meet at three", "en", False), ("내일 만나요", "de", True), ("OK 好", "en", False),
+    ("Let's meet at three", "zh-TW", True), ("我用 iPhone 開會", "zh-TW", False), ("OK", "zh-TW", False), ("明日の会議です", "zh-TW", True),
+    ("這個會議幾點開始", "ja", True), ("東京都", "ja", False), ("明日の会議です", "ja", False), ("Google Cloud Platform です", "ja", False),
+    ("3:30", "ja", False), ("內일 만나요 내일", "ko", False), ("", "en", False),
+])
+def test_other_language(text, lang, other):
+    assert other_language(text, lang) is other
+
+
+def test_phone_clock():
+    clock = PhoneClock()
+    assert abs(clock.ours(1000, 501.05) - 501.05) < 0.001
+    assert abs(clock.ours(1100, 501.12) - 501.12) < 0.001  # a quicker one: a better guess
+    assert abs(clock.ours(1200, 503.5) - 501.22) < 0.001  # held up for 2 s on the way
+    assert abs(clock.ours(5, 600) - 600) < 0.001  # the phone's page was loaded again
+
+
+def test_from_sound_to_screens(virtual):
+    """Two phones, Chinese and English, hear one Chinese speaker."""
+    import array
+
+    def sound(by):
+        rng, samples = random.Random(4), array.array("h")
+        for level in [-60] * 50 + voice(4, 4) + [-60] * 100:
+            size = 32768 * 10 ** ((level - by if level > -60 else level) / 20)
+            samples.extend(max(-32768, min(32767, round(rng.gauss(0, size)))) for _ in range(320))
+        return samples.tobytes()
+
+    class Recognizer:
+        label, needs_audio = "test", True
+
+        async def open(self, lang):
+            return Stream(lang)
+
+    class Stream:
+        def __init__(self, lang):
+            self.answers, self.text = asyncio.Queue(), "我們明天三點開會" if lang == "zh-TW" else "Women mean Tianshan dien"
+
+        async def feed(self, pcm):
+            self.answers.put_nowait(Heard(self.text[:8], False))
+
+        async def commit(self):
+            self.answers.put_nowait(Heard(self.text, True))
+
+        async def events(self):
+            while True:
+                yield await self.answers.get()
+
+        async def close(self): ...
+
+    class Screens:
+        def __init__(self):
+            self.shown = []
+
+        def segment(self, segment, lang):
+            self.shown.append((segment.speaker["id"], segment.state))
+
+        def people(self): ...
+        def notice(self, person_id, code): ...
+        def status(self): ...
+
+    async def run():
+        room, screens = Room(), Screens()
+        pipeline = Pipeline(room, Recognizer(), FakeTranslator(0.01), screens)
+        mei, ann = room.join("Mei", "zh-TW", 0), room.join("Ann", "en", 0)
+        pipeline.set_mute(mei, False), pipeline.set_mute(ann, False)
+        near, far = sound(0), sound(14)
+        for i, at in enumerate(range(0, len(near), 3200)):
+            pipeline.audio(ann, far[at : at + 3200], i / 10), pipeline.audio(mei, near[at : at + 3200], i / 10)
+            await asyncio.sleep(0.1)
+        await asyncio.sleep(1)
+        states = [(s.speaker["name"], s.state) for s in room.segments]
+        english = [v["text"] for s in room.segments if (v := room.view(s, ann)) and v["state"] == COMMITTED]
+        await pipeline.close()
+        return states, english, screens.shown
+
+    states, english, shown = virtual(run())
+    assert sorted(states) == [("Ann", RETRACTED), ("Mei", COMMITTED)]
+    assert english == ["[zh-TW→en] 我們明天三點開會"]
+    assert ("p2", "open") not in shown  # Ann's copy was never on a screen
+
+
+def test_normal_levels_are_learned_and_forgotten_with_the_microphone():
+    """B's microphone is so sensitive that A's own words are as loud there."""
+    sound, talk = voice(1, 4), Crosstalk()
+    for n in range(3):
+        for phone, louder in (("A", 0), ("B", 12)):
+            at = 100 * n + (50 if phone == "B" else 0)
+            talk.hear(phone, at + 4, [x + louder for x in voice(n + 5, 4)])
+            talk.start(f"{phone}{n}", phone, at), talk.end(f"{phone}{n}", at + 4)
+            assert not talk.settle(f"{phone}{n}")
+    for phone in "AB":
+        talk.hear(phone, 1004, sound), talk.start(phone, phone, 1000), talk.end(phone, 1004)
+    talk.hidden("A")
+    assert talk.settle("B")
+    talk.other_microphone("B")
+    assert not talk.settle("B")

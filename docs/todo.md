@@ -13,6 +13,8 @@ Start with `--tunnel quick`, or without it on the same network.
 - [ ] Is automatic gain really off? The program writes the setting that each phone reports to its log (G5).
 - [ ] Lock the phone, or switch apps, and come back: does the microphone start again?
 - [ ] Three phones with three languages (M3).
+- [ ] One table (G3): phones 50 cm to 1 m apart, microphones on. Take turns, then talk at the same time; then two phones
+  with the same language. Does anything appear twice, and is anything lost?
 
 ## To settle by measuring
 
@@ -24,6 +26,12 @@ Start with `--tunnel quick`, or without it on the same network.
 - [ ] Cost of a session of 30 minutes or more: read both accounts before and after, and compare with the
   [estimate](design.md#76-time-and-cost).
 - [ ] Language detection (G4).
+
+- [ ] The values of the check for overheard speech ([design](design.md#74-crosstalk-and-duplicates)), on real phones.
+
+## Next (M4)
+
+- [ ] Say "Someone here already uses Chinese" when a second person chooses a language that is in use.
 
 ## Other systems
 

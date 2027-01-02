@@ -161,8 +161,9 @@ Rules for this page:
 - **Microphone picker** (§8).
 - **Language in use:** when a second person chooses a language already in the room, show once: "Someone here already
   uses Chinese. If you are sitting together, mute one phone." with the buttons **Mute mine** and **Keep on**.
-- **Wrong language:** if a person clearly speaks a language other than the chosen one, show "Heard English, but you
-  chose Chinese" with a button to switch. Show it at most once every 30 s **(call)**.
+- **Wrong language:** if a person clearly speaks a language other than the chosen one, show "That didn't sound like
+  Chinese. To speak another language, change it at the top", at most once every 30 s **(call)**. Only the letters are
+  checked, so English on a German phone is not noticed.
 - **No microphone or permission refused:** the person can stay and read. The mute button becomes "Turn on microphone".
 - **Scrolling back** stops auto-scroll and shows a "Newest" button.
 - Page text is in the chosen language, for all eight languages **(call)**.
@@ -329,21 +330,26 @@ type or an extension point for it.
 Phones on one table all hear the same person. **Mute is the main remedy, and people control it. This check is the
 safety net.** It runs before translation, so nothing is translated twice.
 
-`loudness` below means the segment's level compared with that phone's own normal speaking level (or its background noise
-until a normal level is known), because phones differ in sensitivity.
+**How a copy is recognized** (`dedupe.py`). Two phones that hear the same person record the same pattern of loud and
+soft, whatever language they are set to, and the nearer phone is louder nearly all the time. When two people speak at
+once, the patterns differ, and each phone leads for a part of the time. Comparing the text doesn't help between
+languages, and a phone set to the wrong language turns the speech into nonsense.
 
 | Situation | How it is recognized | Result |
 |---|---|---|
-| Same speech, phones with **different** languages | Overlaps in time; the fainter phone's text is in the wrong language, or is much fainter | Retract the fainter one |
-| Same speech, phones with the **same** language | Overlaps in time; text similar | Keep the louder one and its speaker label |
-| Different speech at the same time | Overlaps in time; text not similar; loudness comparable | Keep both |
+| Same speech on two phones, any languages | Same pattern, and the other phone leads in at least 80% of the speech | Drop the fainter one |
+| One phone's text is clearly in another language's letters, the other's isn't | Overlaps in time for at least 80% of the speech | Drop the one in the wrong language |
+| Different speech at the same time | Patterns differ, or each phone leads for a part | Keep both |
 
-Starting values **(M0)**: overlap of at least 50% of the shorter segment, allowing 700 ms of timing difference; text
-similarity of at least 0.7 after removing spaces and punctuation (by character for Chinese and Japanese, by word
-otherwise); "much fainter" is 8 dB or more.
+Values, found with simulated tables ([results](m0-results.md)) and still to be checked on real ones **(M0)**: loudness in
+steps of 40 ms; up to 0.72 s of timing difference; patterns alike from a correlation of 0.5; speech is what lies within
+12 dB of the loudest parts; at least 1 s of sound. Phones differ in sensitivity: after 3 sentences of its own user, each
+phone's normal level is known and taken into account. Until then the other phone must lead by more than 3 dB, or by a
+steady amount. Another microphone starts this again.
 
-For live text, loudness decides at once and the text check confirms or corrects it later. When one segment replaces
-another, phones get one `segment_replaced` message, so the line changes in place and never flashes as two.
+**While the person speaks**, a phone that is fainter than another waits up to 1.3 s before its words are shown. Words
+already shown disappear when they turn out to be a copy. A copy that was finished first is taken back within 3 s. If the
+nearer phone's recognizer understood nothing, the copy stays.
 
 **When unsure, keep both.** An extra line is annoying; a lost sentence is worse.
 
@@ -466,7 +472,7 @@ first also has `protocol: 1`. Unknown types and fields are ignored, so that late
 | `welcome` | `you`, `resume_token`, `people`, `segments`, `features` | |
 | `people` | `people[]`: `id`, `name`, `lang`, `muted`, `away` | on every change |
 | `segment` | `event`, `id`, `speaker`, `lang`, `rev`, `text`, `state` | text already in this phone's language |
-| `segment_replaced` | `event`, `old_id`, `segment` | §7.4 |
+| `segment_replaced` | `event`, `old_id`, `segment` | Not used so far: a copy is taken back with `segment_retracted` |
 | `segment_retracted` | `event`, `id` | |
 | `mute_changed` | `muted`, `by` | also confirms `set_mute` |
 | `notice` | `code`, `vars` | such as `same_language`, `wrong_language`, `mic_limit`, `stt_down` |

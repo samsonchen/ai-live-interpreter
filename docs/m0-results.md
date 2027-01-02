@@ -158,6 +158,22 @@ Seconds, median / 95%, from a small sample:
 The other 2 recordings gave no caption: their speech (about -60 dB) was quieter than the noise of the simulated microphones
 (-55 dB).
 
+## Several phones on one table, simulated (2027-01-02)
+
+The program's own check (design.md §7.4), fed with 42 of the recordings as two phones would hear them: the far phone gets a
+fainter copy with a room's echo, noise and up to 0.3 s of delay. **This is a calculation, not a real table** (gate G3).
+
+| Situation | The far phone's copy dropped | A real sentence lost |
+|---|---|---|
+| One speaker, copy 14 or 20 dB fainter | 90 to 100% | none |
+| One speaker, copy 8 dB fainter, similar microphones or normal levels known | 85 to 96% | none |
+| One speaker, copy 8 dB fainter, far microphone 5 dB more sensitive, levels not known yet | none | 1 of 47 |
+| Two people at once, each phone hears the other 14 or 20 dB fainter | | 0 to 1 of about 90 |
+| Two people at once, 8 dB, similar microphones or normal levels known | | 1 of 85 |
+| Two people at once, 8 dB, microphones 5 dB apart, levels not known yet | | 4 to 5 of 85 |
+
+Of the copies that were dropped, 4 to 53% had been visible for a moment while the person was speaking.
+
 ## Settled so far
 
 - Our program ends each sentence, for both providers.

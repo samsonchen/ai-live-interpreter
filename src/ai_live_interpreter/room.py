@@ -68,6 +68,7 @@ class Segment:
     state: str = OPEN
     lines: dict[str, Line] = field(default_factory=dict)
     event: int = 0
+    hidden: bool = False  # while it may be somebody else's speech, overheard
 
 
 def clean_name(name: str) -> str:
@@ -148,6 +149,14 @@ class Room:
         self._changed(segment)
         return True
 
+    def hide(self, segment: Segment) -> bool:
+        """Take it off the screens for now; the next `revise` or `commit` after `hidden = False` brings it back."""
+        if segment.hidden or segment.state != OPEN:
+            return False
+        segment.hidden = True
+        self._changed(segment)
+        return bool(segment.text)
+
     def commit(self, segment: Segment, text: str, now: float) -> bool:
         """The final text. Without any text, the segment disappears."""
         if segment.state != OPEN:
@@ -169,7 +178,7 @@ class Room:
                   failed: bool = False) -> bool:
         """Store a translation of the segment's revision `source_rev`, unless something newer is already there."""
         line = segment.lines.setdefault(lang, Line())
-        if segment.state == RETRACTED or line.final or source_rev < line.source_rev:
+        if segment.state == RETRACTED or segment.hidden or line.final or source_rev < line.source_rev:
             return False
         segment.lines[lang] = Line(line.rev + 1, source_rev, text, final, failed)
         self._changed(segment)
@@ -190,7 +199,7 @@ class Room:
         """The segment as a line for this person, or None while there is nothing to show."""
         lang = person.reads(segment)
         view = {"id": segment.id, "event": segment.event, "speaker": segment.speaker, "lang": segment.lang}
-        if segment.state == RETRACTED:
+        if segment.state == RETRACTED or segment.hidden:
             return {**view, "rev": segment.rev, "text": "", "state": RETRACTED}
         if lang == segment.lang:
             return {**view, "rev": segment.rev, "text": segment.text, "state": segment.state} if segment.text else None

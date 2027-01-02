@@ -121,7 +121,7 @@ def test_sound_from_a_muted_phone_is_dropped(client, hub):
     heard = []
     a = Phone(client, hub, "en")
     person = hub.room.people[a.first["you"]["id"]]
-    hub.pipeline.voices[person.id] = type("V", (), {"audio": lambda self, pcm: heard.append(pcm), "pause": lambda self: None})()
+    hub.pipeline.voices[person.id] = type("V", (), {"audio": lambda self, pcm: heard.append(pcm), "pause": lambda self: None, "levels": []})()
     a.ws.send_bytes(make_frame(0, 0, b"\1\0"))
     a.send(type="ping", t=1)
     a.until(lambda m: m["type"] == "pong")

@@ -9,6 +9,8 @@ from collections.abc import Callable
 from typing import Protocol
 
 from .chinese import taiwan
+from .dedupe import Crosstalk
+from .languages import other_language
 from .room import RETRACTED, Person, Room, Segment
 from .scheduler import LineTranslator, Load
 from .stt.base import PERMANENT, Recognizer
@@ -31,6 +33,8 @@ class Screens(Protocol):
 
     def status(self) -> None: ...
 
+TELL_AGAIN = 30.0  # seconds
+
 
 class Pipeline:
     def __init__(self, room: Room, recognizer: Recognizer, translator: Translator, screens: Screens, *, max_open_mics: int = 6,
@@ -40,6 +44,9 @@ class Pipeline:
         self.voices: dict[str, Voice] = {}
         self.lines: dict[str, dict[str, LineTranslator]] = {}  # segment -> language -> its translator
         self.load = Load()
+        self.crosstalk = Crosstalk()
+        self._told: dict[str, float] = {}  # person -> when they last heard that they speak another language
+        self._at: dict[str, float] = {}  # person -> when the last piece of their sound was recorded
         self.problems: dict[str, str | None] = {"stt": None, "translator": None}
         self._closing: set[asyncio.Task] = set()
 
@@ -76,21 +83,28 @@ class Pipeline:
         self._quiet(person)
 
     def gone(self, person_id: str) -> None:
+        self._at.pop(person_id, None)
+        self._told.pop(person_id, None)
+        self.crosstalk.gone(person_id)
         if voice := self.voices.pop(person_id, None):
             task = asyncio.create_task(voice.finish())
             self._closing.add(task)
             task.add_done_callback(self._closing.discard)
 
-    def audio(self, person: Person, pcm: bytes) -> None:
-        """The phone isn't trusted about mute: sound from a muted person goes no further than here."""
+    def audio(self, person: Person, pcm: bytes, at: float) -> None:
+        """`at`: when the sound was recorded, on our own clock.
+
+        The phone isn't trusted about mute: sound from a muted person goes no further than here."""
         if not person.muted and (voice := self.voices.get(person.id)):
+            self._at[person.id] = at
             voice.audio(pcm)
+            self.crosstalk.hear(person.id, at, voice.levels)
 
     def _open(self, person: Person) -> None:
         if person.id not in self.voices and self.problems["stt"] not in PERMANENT:
             self.voices[person.id] = Voice(
                 self.recognizer, person.lang, lambda: self._start(person), self._heard, lambda kind: self._report("stt", kind),
-                lambda segment, quiet: self.timing(what="ended", segment=segment.id, quiet=quiet),
+                self._ended,
             )
 
     def _quiet(self, person: Person) -> None:
@@ -104,10 +118,34 @@ class Pipeline:
     def _start(self, person: Person) -> Segment:
         segment = self.room.start(person.id, time.monotonic())
         self.timing(what="start", segment=segment.id, lang=segment.lang)
+        if person.id in self._at:
+            self.crosstalk.start(segment.id, person.id, self._at[person.id] - 0.2)
         return segment
+
+    def _ended(self, segment: Segment, quiet: float) -> None:
+        self.timing(what="ended", segment=segment.id, quiet=quiet)
+        self.crosstalk.end(segment.id, self._at.get(segment.speaker["id"], 0) - quiet)
+
+    def _off_the_screens(self, segment: Segment) -> None:
+        self.screens.segment(segment, None)
+        for line in self.lines.pop(segment.id, {}).values():
+            line.stop()
 
     def _heard(self, segment: Segment, text: str, final: bool) -> None:
         now, text = time.monotonic(), taiwan(text.strip(), segment.lang)
+        wrong = other_language(text, segment.lang)
+        if final and not text:
+            self.crosstalk.nothing(segment.id)
+        elif final and self.crosstalk.settle(segment.id, wrong):
+            self.timing(what="overheard", segment=segment.id)
+            if self.room.retract(segment, now):
+                self._off_the_screens(segment)
+            return
+        elif not final and text and self.crosstalk.hidden(segment.id, wrong):
+            if self.room.hide(segment):
+                self._off_the_screens(segment)
+            return
+        segment.hidden = False
         changed = self.room.commit(segment, text, now) if final else self.room.revise(segment, text)
         if not changed:
             return
@@ -129,6 +167,20 @@ class Pipeline:
                 line.task.add_done_callback(self._closing.discard)
             for lang in lines.keys() - self.room.targets(segment, now):
                 lines[lang].stop()
+            if text:
+                self._copies_before(segment, now)
+                speaker = segment.speaker["id"]
+                if wrong and self.crosstalk.alone(segment.id) and now - self._told.get(speaker, -TELL_AGAIN) >= TELL_AGAIN:
+                    self._told[speaker] = now
+                    self.screens.notice(speaker, "wrong_language")
+
+    def _copies_before(self, segment: Segment, now: float) -> None:
+        """A fainter phone can be faster: its copy may already be on the screens."""
+        late = self.crosstalk.overheard_after_all(segment.id)
+        for copy in [s for s in self.room.segments if s.id in late]:
+            self.timing(what="overheard", segment=copy.id)
+            if self.room.retract(copy, now):
+                self._off_the_screens(copy)
 
     def _line(self, segment: Segment, lang: str) -> LineTranslator:
         first = True

@@ -49,6 +49,7 @@ class Endpointer:
         self._loud: list[float] = []
         self._steps = self._quiet = 0
         self.speaking = False
+        self.heard: list[float] = []  # the loudness of each step of the last feed()
 
     def _noise(self) -> float:
         """The quiet part of the last seconds: speech always has small gaps, so it hardly counts."""
@@ -58,7 +59,7 @@ class Endpointer:
     def feed(self, pcm: bytes) -> list[Found]:
         found: list[Found] = []
         audio = bytearray()
-        started = False
+        started, self.heard = False, []
         data = self._rest + pcm
         size = STEP * 2
         whole = len(data) // size * size
@@ -70,6 +71,7 @@ class Endpointer:
                 samples.byteswap()
             level = loudness(samples)
             self._levels.append(level)
+            self.heard.append(level)
             floor = max(self._noise(), QUIETEST - START_ABOVE)
             if not self.speaking:
                 self._before.append(step)

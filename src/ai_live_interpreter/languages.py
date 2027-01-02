@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 
@@ -27,3 +28,23 @@ LANGUAGES = {
         Language("de", "Deutsch", "de", "German"),
     )
 }
+
+KANA, HANGUL, HAN = re.compile(r"[\u3041-\u30fa\uff66-\uff9f]"), re.compile(r"[\uac00-\ud7a3]"), re.compile(r"[\u3400-\u9fff]")
+
+
+def other_language(text: str, lang: str) -> bool:
+    """Is the text clearly written in another language's letters? Languages that share their letters can't be told apart."""
+    kana, hangul, han = (len(x.findall(text)) for x in (KANA, HANGUL, HAN))
+    asian, letters = kana + hangul + han, sum(c.isalpha() for c in text)
+    words = len([w for w in text.split() if w.isascii() and w.strip(".,!?").isalpha()])
+    if not letters:
+        return False
+    if lang not in ("zh-TW", "ja", "ko"):
+        return asian > letters / 2
+    if not asian and words >= 3:  # one English word is normal in any language
+        return True
+    if lang == "ko":
+        return kana + han > letters / 2
+    if lang == "zh-TW":
+        return kana + hangul > letters / 4
+    return hangul > letters / 2 or (not kana and han >= 6)  # a Japanese sentence of that length has kana

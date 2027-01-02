@@ -66,6 +66,11 @@ class Voice:
                 self._waiting.append(Sentence(self._start(), self.lang))
             self._add(found)
 
+    @property
+    def levels(self) -> list[float]:
+        """How loud each 20 ms of the last `audio()` were, in dB."""
+        return self._endpoint.heard
+
     def pause(self) -> None:
         """Mute, or the phone is gone: finish the current sentence."""
         if found := self._endpoint.stop():

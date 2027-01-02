@@ -57,6 +57,7 @@ class Connection:
         self.ws = ws
         self.queue: asyncio.Queue[dict | None] = asyncio.Queue(WAITING_MESSAGES)
         self.person: Person | None = None
+        self.clock = PhoneClock()
         self._credit, self._at = BURST, time.monotonic()
 
     def send(self, message: dict) -> None:
@@ -83,6 +84,21 @@ class Connection:
             while (message := await self.queue.get()) is not None:
                 await self.ws.send_text(json.dumps(message, ensure_ascii=False))
             await self.ws.close()
+
+
+class PhoneClock:
+    """Turns a phone's time stamps into our time. The quickest message so far shows the difference best: sound that was held
+    up on the way still gets the time at which it was recorded."""
+
+    def __init__(self) -> None:
+        self._difference: float | None = None
+
+    def ours(self, t_ms: int, now: float) -> float:
+        difference = now - t_ms / 1000
+        if self._difference is None or difference < self._difference or difference > self._difference + 30:
+            self._difference = difference
+        self._difference += 0.00001  # clocks drift: 10 messages a second allow for 0.1 ms a second
+        return t_ms / 1000 + self._difference
 
 
 class Hub:
@@ -232,6 +248,7 @@ class Hub:
             case "ping":
                 connection.send({"type": "pong", "t": message["t"], "server_t": round(time.monotonic() * 1000)})
             case "mic_info":
+                self.pipeline.crosstalk.other_microphone(person.id)
                 log.info("microphone %s: %s", message.get("label_kind"), json.dumps(message.get("settings", {}))[:500])
             case "leave":
                 self.left(connection)
@@ -323,7 +340,7 @@ def create_app(hub: Hub) -> FastAPI:
                 raise protocol.BadMessage("too_many")
             if (data := raw.get("bytes")) is not None:
                 if frame := protocol.parse_frame(data):
-                    hub.pipeline.audio(connection.person, frame.pcm)
+                    hub.pipeline.audio(connection.person, frame.pcm, connection.clock.ours(frame.t_ms, time.monotonic()))
             elif message := protocol.parse(raw.get("text") or ""):
                 handle(message)
 
