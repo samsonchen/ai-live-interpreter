@@ -13,7 +13,7 @@ CHINESE = re.compile("[你您妳她們這那哪嗎呢吧啊呀喔哦欸很沒麼
                      "|真的|是的|知道|好意思|一起|今天|明天|昨天|現在是|[了是我也都就還在有和說要會把被找的].*[了是我也都就還在說要會把被找]")
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=3)
 def _converter(kind: str = "s2tw"):
     import opencc
 

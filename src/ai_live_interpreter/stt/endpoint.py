@@ -22,6 +22,7 @@ LONGEST = 1000  # 20 s
 START_ABOVE, STAY_ABOVE = 8.0, 5.0  # dB over the noise
 QUIETEST = -70.0  # dB of full scale: speech is never looked for below this. With automatic gain off, phones can be very quiet.
 NOISE_MEMORY = 250  # steps: 5 s
+NOTHING = -110.0  # dB: no microphone is this quiet
 
 
 @dataclass
@@ -70,6 +71,10 @@ class Endpointer:
             if sys.byteorder == "big":
                 samples.byteswap()
             level = loudness(samples)
+            if level < NOTHING and self._levels:
+                # Perfect silence: the microphone is closed while the phone speaks. Pretend to hear the quiet room from before.
+                # Otherwise every noise would count as speech afterwards.
+                level = sorted(self._levels)[len(self._levels) // 50]
             self._levels.append(level)
             self.heard.append(level)
             floor = max(self._noise(), QUIETEST - START_ABOVE)

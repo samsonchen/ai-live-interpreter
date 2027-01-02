@@ -8,6 +8,7 @@ const SOUND = { echoCancellation: false, autoGainControl: false, noiseSuppressio
 export class Microphone {
   #context = null; #node = null; #source = null; #stream = null; #busy = Promise.resolve();
   devices = [];
+  resting = false; #id = "";
 
   // on.frame(ArrayBuffer), on.change(): another microphone or list, on.notice("mic_gone" | "mic_missing" | "mic_failed")
   constructor(on) {
@@ -18,7 +19,9 @@ export class Microphone {
   }
 
   get track() { return this.#stream?.getAudioTracks()[0] ?? null; }
-  get on_air() { return this.track?.readyState === "live"; }
+  get on_air() { return this.resting || this.track?.readyState === "live"; }
+  get state() { return `${this.track?.readyState ?? "none"}/${this.resting ? "resting" : "open"}`; }
+  get contexts() { return this.#context ? 1 : 0; }
   get label() { return this.track?.label || ""; }
   get id() { return this.track?.getSettings().deviceId ?? ""; }
   get settings() {
@@ -29,14 +32,7 @@ export class Microphone {
   // Call this from a tap: browsers start sound only then.
   async start() {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error("unsupported");
-    if (!this.#context) {
-      this.#context = new AudioContext({ latencyHint: "interactive" });
-      this.#context.resume();
-      await this.#context.audioWorklet.addModule("/static/join/capture-worklet.js");
-      this.#node = new AudioWorkletNode(this.#context, "capture", { numberOfOutputs: 1 });
-      this.#node.port.onmessage = ({ data }) => this.on.frame(data);
-      this.#node.connect(this.#context.destination); // it stays silent; some browsers only run what is connected
-    }
+    if (!this.#context) await this.#listen();
     await this.#open(null);
     const wished = recall("mic");
     if (wished) {
@@ -47,13 +43,24 @@ export class Microphone {
     this.on.change();
   }
 
+  async #listen() {
+    this.#context = new AudioContext({ latencyHint: "interactive" });
+    this.#context.resume();
+    await this.#context.audioWorklet.addModule("/static/join/capture-worklet.js");
+    this.#node = new AudioWorkletNode(this.#context, "capture", { numberOfOutputs: 1 });
+    this.#node.port.onmessage = ({ data }) => this.on.frame(data);
+    this.#node.connect(this.#context.destination); // it stays silent; some browsers only run what is connected
+  }
+
   // Some browsers give a microphone a new ID each time, so look for its name too.
   #find(wished) {
     return this.devices.find((d) => d.deviceId === wished.id) ?? this.devices.find((d) => d.label && d.label === wished.label);
   }
 
   async #open(id) {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: id ? { ...SOUND, deviceId: { exact: id } } : SOUND });
+    if (navigator.audioSession) navigator.audioSession.type = "auto"; // it can't record otherwise
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { ...SOUND, ...(id && { deviceId: { exact: id } }) } });
+    if (!this.#context) await this.#listen(); // after the microphone: then no tap is needed
     const source = this.#context.createMediaStreamSource(stream);
     source.connect(this.#node);
     this.#source?.disconnect();
@@ -88,6 +95,36 @@ export class Microphone {
     });
   }
 
+  // While the phone speaks: an iPhone with an open microphone plays like in a phone call, much quieter and often through the earpiece.
+  // Measured on a real one: it stays quiet until the microphone AND every AudioContext from that time are closed.
+  rest(on) {
+    return this.#queue(async () => {
+      const session = navigator.audioSession; // only Safari has it
+      if (on && !this.on_air && session) session.type = "playback"; // no microphone to close, but the loudspeaker is still wanted
+      if (on === this.resting || (on && !this.on_air)) return;
+      if (on) {
+        this.#id = this.id;
+        this.resting = true;
+        for (const track of this.#stream.getTracks()) { track.onended = null; track.stop(); }
+        this.#source = null;
+        await this.#context?.close();
+        this.#context = null;
+        if (session) session.type = "playback";
+        await new Promise((done) => setTimeout(done, 400)); // until the phone has changed to its loudspeaker
+        return;
+      }
+      this.resting = false;
+      try { await this.#open(this.#id); } catch { await this.#open(null).catch(() => this.on.notice("mic_failed")); }
+      if (!this.on_air) this.on.change();
+    });
+  }
+
+  // Everything new, as after joining: after the phone has spoken aloud
+  async again() {
+    await this.rest(true);
+    await this.rest(false);
+  }
+
   #lost() {
     return this.#queue(async () => {
       if (this.on_air || document.hidden) return;
@@ -101,7 +138,7 @@ export class Microphone {
 
   #devicesChanged() {
     return this.#queue(async () => {
-      if (!this.#stream) return;
+      if (!this.#stream || this.resting) return; // without an open microphone, the list has no names
       await this.#list();
       this.on.change();
     });
@@ -110,13 +147,14 @@ export class Microphone {
   // After the phone was locked or another app used the microphone
   async #wake() {
     if (!this.#stream || document.hidden) return;
-    if (this.#context.state !== "running") this.#context.resume().catch(() => {});
+    if (this.#context && this.#context.state !== "running") this.#context.resume().catch(() => {});
     if (!this.on_air) this.#lost();
   }
 
   stop() {
     for (const track of this.#stream?.getTracks() ?? []) { track.onended = null; track.stop(); }
     this.#stream = null;
+    this.resting = false;
     this.#context?.close();
     this.#context = null;
   }

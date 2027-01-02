@@ -56,6 +56,8 @@ class Config:
     anthropic_key: str = field(default="", repr=False)
     local_stt: LocalServer = field(default_factory=LocalServer)
     local_llm: LocalServer = field(default_factory=LocalServer)
+    local_tts: LocalServer = field(default_factory=LocalServer)
+    local_tts2: LocalServer = field(default_factory=LocalServer)
     host_key: str = field(default_factory=lambda: secrets.token_urlsafe(16), repr=False)
     room_token: str = field(default_factory=lambda: secrets.token_urlsafe(16), repr=False)
 
@@ -68,6 +70,8 @@ class Config:
         self.translate_model = get("TRANSLATE_MODEL") or self.translate_model
         self.local_stt = LocalServer(get("LOCAL_STT_BASE_URL"), get("LOCAL_STT_MODEL"), get("LOCAL_STT_API_KEY"))
         self.local_llm = LocalServer(get("LOCAL_LLM_BASE_URL"), get("LOCAL_LLM_MODEL"), get("LOCAL_LLM_API_KEY"))
+        self.local_tts = LocalServer(get("LOCAL_TTS_BASE_URL"), "", get("LOCAL_TTS_API_KEY"))
+        self.local_tts2 = LocalServer(get("LOCAL_TTS_MORE_BASE_URL"), "", get("LOCAL_TTS_MORE_API_KEY"))
         self.host_key = get("HOST_KEY") or self.host_key
         return self
 

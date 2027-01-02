@@ -10,6 +10,7 @@ from typing import Protocol
 
 from .chinese import taiwan
 from .dedupe import Crosstalk
+from .echo import Echo
 from .languages import language_of, other_language
 from .room import RETRACTED, Person, Room, Segment
 from .scheduler import LineTranslator, Load
@@ -46,6 +47,7 @@ class Pipeline:
         self.lines: dict[str, dict[str, LineTranslator]] = {}  # segment -> language -> its translator
         self.load = Load()
         self.crosstalk = Crosstalk()
+        self.echo = Echo()
         self._held: dict[str, tuple[Segment, str, bool]] = {}  # final texts that are probably copies of an unfinished sentence
         self._foreign: dict[str, int] = {}  # person -> sentences in another language, in a row
         self._told: dict[str, float] = {}  # person -> when they last heard that they speak another language
@@ -139,6 +141,19 @@ class Pipeline:
     def _heard(self, segment: Segment, text: str, final: bool) -> None:
         wrong = other_language(text, segment.phone_lang)  # before the conversion, which removes some of the signs
         text = taiwan(text.strip(), (language_of(text) or "zh-TW") if wrong else segment.phone_lang)
+        if text and (kept := self._without_our_voice(segment, text, final)) != text:
+            if kept is None or not final:  # unfinished: wait for the rest
+                if self.room.hide(segment):
+                    self._off_the_screens(segment)
+                return
+            text, wrong = kept, other_language(kept, segment.phone_lang) if kept else False
+        if text and wrong and self.echo.voice_on:
+            if not final:
+                if self.room.hide(segment):
+                    self._off_the_screens(segment)
+                return
+            log.info("ignored another language while the voice is on: %d letters", len(text))
+            text, wrong = "", False
         if final and not text:
             self.crosstalk.nothing(segment.id)
         elif text:
@@ -146,6 +161,17 @@ class Pipeline:
         for held in list(self._held.values()):
             self._decide(*held)
         self._decide(segment, text, wrong, final)
+
+    def _without_our_voice(self, segment: Segment, text: str, final: bool) -> str | None:
+        talk = self.crosstalk.talks.get(segment.id)
+        if not talk or talk.phone not in self.crosstalk.ears:
+            return text
+        end = talk.end if talk.end is not None else self.crosstalk.now
+        kept = self.echo.rest(text, talk.start, end, self.crosstalk.ears[talk.phone].levels, final)
+        if kept != text and final:
+            self.timing(what="our_voice", segment=segment.id, left=len(kept), of=len(text))
+            log.info("heard our own voice again: %d of %d letters left", len(kept), len(text))
+        return kept
 
     def _decide(self, segment: Segment, text: str, wrong: bool, final: bool = True) -> None:
         now = time.monotonic()

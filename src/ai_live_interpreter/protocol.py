@@ -53,6 +53,8 @@ _MESSAGES = {
     "mic_info": ({}, {"label_kind": _text(50), "settings": _small_dict}),
     "visibility": ({"visible": _bool}, {}),
     "ping": ({"t": _number}, {}),
+    "listen": ({"on": _bool}, {"whole": _bool}),
+    "voice_info": ({"info": _small_dict}, {}),
     "leave": ({}, {}),
 }
 

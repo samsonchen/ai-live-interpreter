@@ -25,6 +25,7 @@ export class Socket {
     ws.onopen = () => ws.send(JSON.stringify(this.hello()));
     ws.onmessage = ({ data }) => {
       if (ws !== this.#ws) return;
+      if (typeof data !== "string") return this.on.voice?.(data);
       const message = JSON.parse(data);
       clearTimeout(this.#late);
       if (message.type === "welcome") {

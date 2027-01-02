@@ -84,3 +84,10 @@ Start with `--tunnel quick`, or without it on the same network.
 - [ ] Have a fluent person check the page text in Japanese, Korean, Indonesian, Vietnamese, Spanish and German.
 - [ ] Fully local is too slow: about 3 s to the final translation at best, against 2 s. Recognition is the next part to speed
   up ([results](m0-results.md)).
+
+## Spoken translation (experiment, branch `try/spoken-translation`)
+
+- [ ] Try it in a longer conversation, with three or more real phones, and on Android.
+- [ ] Try VoxCPM2 for all eight languages: then one voice model and one setting are enough.
+- [ ] Proper labels for the voice button in all eight languages; remove the test page `static/join/soundtest.*` and the `voice_info` report.
+- [ ] Tests for `echo.py`, `faster.py` and `speak.py`; the design, and the decision "text only for now".

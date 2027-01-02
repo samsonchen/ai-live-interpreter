@@ -3,6 +3,7 @@ import { Captions } from "./captions.js";
 import { load, t } from "./i18n.js";
 import { Microphone, loudness } from "./mic.js";
 import { Socket } from "./socket.js";
+import { Voice } from "./voice.js";
 import { keep, kept, recall, remember } from "./store.js";
 
 const $ = (id) => document.getElementById(id);
@@ -16,6 +17,9 @@ const state = {
   connected: false, weak: false, sttDown: false, sleepy: false,
   muted: true, asking: false, // asking: waiting for the host to confirm "unmute"; sound is kept meanwhile
 };
+const voice = new Voice((on) => microphone.rest(on), (info) => socket?.send({ type: "voice_info", info: {
+  ...info, session: navigator.audioSession?.type ?? "none", mic: microphone.state, contexts: microphone.contexts,
+  safari: navigator.userAgent.match(/Version\/([\d.]+)/)?.[1] ?? "no" } }));
 let socket = null, notice = null, noticeTimer = 0;
 
 // Join page
@@ -73,7 +77,7 @@ $("form").addEventListener("submit", async (event) => {
   $("enter").hidden = true;
   $("session").hidden = false;
   draw();
-  socket = new Socket(hello, { message, state: connection, weak: (weak) => { if (weak !== state.weak) { state.weak = weak; draw(); } } });
+  socket = new Socket(hello, { message, voice: (data) => voice.play(data), state: connection, weak: (weak) => { if (weak !== state.weak) { state.weak = weak; draw(); } } });
   socket.open();
 });
 
@@ -102,6 +106,7 @@ function message(m) {
       keep(resumeKey, m.resume_token);
       for (const segment of m.segments) captions.show(segment, { ...view, myId: m.you.id });
       micInfo();
+      if (voice.mode !== "off") socket.send({ type: "listen", on: true, whole: voice.mode === "loud" });
       if (!same && state.fresh) askMute(!microphone.on_air);
       else if (!same && !state.muted) askMute(false);
       // Coming back never turns the microphone on: muted here or muted by the host both count.
@@ -112,6 +117,7 @@ function message(m) {
     }
     case "segment": captions.show(m, view); break;
     case "segment_retracted": captions.remove(m.id); break;
+    case "voice": voice.sentence(m.wait); break;
     case "mute_changed":
       if (m.muted && !state.muted && m.by === "host") tell("host_muted");
       if (m.by === "you" && !m.muted && state.muted && !state.asking) break; // muted again before the answer came
@@ -139,6 +145,7 @@ function problem(code) {
 
 function over(key, again = false) {
   socket?.stop();
+  voice.stop();
   microphone.stop();
   awake.stop();
   if (!again) keep(resumeKey, null);
@@ -170,6 +177,18 @@ const microphone = new Microphone({
 function micInfo() {
   if (microphone.on_air) socket?.send({ type: "mic_info", label_kind: microphone.devices.length > 1 ? "several" : "one", settings: microphone.settings });
 }
+
+// The phone never listens while it speaks aloud. Silence instead, so that the sentence before it can end.
+setInterval(() => { if (microphone.resting && !state.muted) socket?.sound(new ArrayBuffer(3200)); }, 100);
+
+$("voice").onclick = () => {
+  const aloud = voice.mode === "loud";
+  voice.turn();
+  // The microphone may be louder or softer now; the host has to learn that again.
+  if (aloud) microphone.again().then(micInfo);
+  socket.send({ type: "listen", on: voice.mode !== "off", whole: voice.mode === "loud" });
+  draw();
+};
 
 // Muting works at once, whatever the connection does. Unmuting waits for the host's answer.
 function askMute(muted) {
@@ -245,6 +264,9 @@ function draw() {
   $("mic-name").textContent = microphone.label || t("microphone");
   $("mic").classList.toggle("alone", microphone.devices.length < 2);
   $("mic").tabIndex = microphone.devices.length < 2 ? -1 : 0;
+  $("voice").hidden = !state.info.features.voice_output;
+  $("voice").textContent = { off: "🔇 Voice off", ear: "🎧 Earphones", loud: "🔊 Speaker 3" }[voice.mode];
+  $("voice").setAttribute("aria-pressed", voice.mode !== "off");
   $("mute-state").textContent = !has ? t("no_mic") : live ? t("mic_on") : t("muted");
   $("mute").disabled = !isSecureContext; // the hint says why
   $("mute-action").textContent = !isSecureContext ? "" : !has ? t("turn_on_mic") : state.asking ? t("one_moment") : live ? t("tap_to_mute") : t("tap_to_speak");

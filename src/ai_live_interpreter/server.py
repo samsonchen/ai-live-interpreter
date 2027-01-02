@@ -24,6 +24,7 @@ from .config import Config
 from .languages import LANGUAGES
 from .pipeline import Pipeline
 from .room import Person, Room, RoomFull, Segment, clean_name
+from .speak import VOICES, Reader, Voice
 from .stt.base import Recognizer
 from .translate.base import Translator
 
@@ -37,7 +38,7 @@ RATE, BURST = 30.0, 120.0  # messages per second from one phone; audio alone is 
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
 HEADERS = {
     "Content-Security-Policy": "default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; "
-    "img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; "
+    "img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; "
     "frame-ancestors 'none'",
     "Permissions-Policy": "microphone=(self), screen-wake-lock=(self), camera=(), geolocation=()",
     "Referrer-Policy": "no-referrer",
@@ -55,12 +56,13 @@ class Connection:
 
     def __init__(self, ws: WebSocket) -> None:
         self.ws = ws
-        self.queue: asyncio.Queue[dict | None] = asyncio.Queue(WAITING_MESSAGES)
+        self.queue: asyncio.Queue[dict | bytes | None] = asyncio.Queue(WAITING_MESSAGES)
         self.person: Person | None = None
+        self.reader: Reader | None = None
         self.clock = PhoneClock()
         self._credit, self._at = BURST, time.monotonic()
 
-    def send(self, message: dict) -> None:
+    def send(self, message: dict | bytes) -> None:
         try:
             self.queue.put_nowait(message)
         except asyncio.QueueFull:
@@ -82,7 +84,10 @@ class Connection:
     async def write(self) -> None:
         with contextlib.suppress(WebSocketDisconnect, RuntimeError, OSError):
             while (message := await self.queue.get()) is not None:
-                await self.ws.send_text(json.dumps(message, ensure_ascii=False))
+                if isinstance(message, bytes):
+                    await self.ws.send_bytes(message)
+                else:
+                    await self.ws.send_text(json.dumps(message, ensure_ascii=False))
             await self.ws.close()
 
 
@@ -112,6 +117,7 @@ class Hub:
         self.phones: dict[str, Connection] = {}
         self.hosts: set[Connection] = set()
         self.ended = asyncio.Event()
+        self.voice = Voice(config.local_tts, config.local_tts2) if config.local_tts.url else None
         self.tunnel = ""  # "", or a state of tunnel.py
         self.public_url = ""
         self.moved, self._last_url = False, ""
@@ -160,7 +166,7 @@ class Hub:
 
     def info(self) -> dict:
         return {"stt": self.pipeline.recognizer.label, "translator": self.pipeline.translator.label,
-                "features": {"voice_output": False, "transcript": False}}
+                "features": {"voice_output": bool(self.voice), "transcript": False}}
 
     # Screens
 
@@ -172,6 +178,25 @@ class Hub:
                         connection.send({"type": "segment_retracted", "event": view["event"], "id": view["id"]})
                     else:
                         connection.send({"type": "segment", **view})
+                    self.speak(connection, segment, view)
+
+    def speak(self, connection: Connection, segment: Segment, view: dict) -> None:
+        """Only finished translations of what others said. The same language needs no voice: people hear it themselves."""
+        reader, person = connection.reader, connection.person
+        lang = person.reads(segment)
+        if not reader:
+            return
+        if view["state"] == "retracted":
+            reader.drop(segment.id)
+        elif view["state"] == "committed" and view["text"] and not view.get("untranslated") and segment.lang != lang and view["speaker"] != person.id and lang in self.voice.languages:
+            people = list(self.room.people)
+            reader.add(segment.id, view["text"], lang, people.index(view["speaker"]) if view["speaker"] in people else 0)
+
+    def listen(self, connection: Connection, on: bool, whole: bool = False) -> None:
+        if connection.reader:
+            connection.reader.stop()
+        connection.reader = Reader(self.voice, connection.send, self.pipeline.echo, whole) if on and self.voice else None
+        self.pipeline.echo.voice_on = any(c.reader for c in [connection, *self.phones.values()])
 
     def people(self) -> None:
         people = [p.public() for p in self.room.people.values()]
@@ -252,6 +277,13 @@ class Hub:
             case "mic_info":
                 self.pipeline.crosstalk.other_microphone(person.id)
                 log.info("microphone %s: %s", message.get("label_kind"), json.dumps(message.get("settings", {}))[:500])
+            case "voice_info":  # the experiment with the iPhone's loudspeaker: technical values only
+                known = {k: v if isinstance(v, (bool, int, float)) else str(v)[:20] for k, v in message["info"].items()
+                         if k in ("mode", "session", "mic", "contexts", "ended", "seconds", "took", "volume", "muted", "safari", "error")}
+                self.pipeline.timing(what="voice_info", person=person.id, **known)
+                log.info("voice played: %s", json.dumps(known))
+            case "listen":
+                self.listen(connection, message["on"], message.get("whole", False))
             case "leave":
                 self.left(connection)
                 connection.end()
@@ -279,6 +311,8 @@ class Hub:
             connection.send({"type": "ended", "reason": "host"})
             connection.end()
         await self.pipeline.close()
+        if self.voice:
+            await self.voice.close()
         await asyncio.sleep(0.1)  # let the goodbyes out
 
 
@@ -374,6 +408,7 @@ def create_app(hub: Hub) -> FastAPI:
         except (TimeoutError, WebSocketDisconnect, RuntimeError, KeyError):
             pass  # gone, or silent for too long
         finally:
+            hub.listen(connection, False)
             hub.lost(connection)
             connection.end()
             await asyncio.wait({writer}, timeout=5)
