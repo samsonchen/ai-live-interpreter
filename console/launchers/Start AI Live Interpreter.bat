@@ -37,9 +37,11 @@ exit /b 1
 rem Some offices, schools and antivirus programs inspect HTTPS with their own certificate that only Windows knows; let uv trust it, too.
 set "UV_SYSTEM_CERTS=1"
 set "PYTHONUTF8=1"
+rem Not in this folder: Windows allows 260 characters for a path, and the packages need many of them.
+set "UV_PROJECT_ENVIRONMENT=%LOCALAPPDATA%\ai-live-interpreter-console\venv"
 echo %M_START%
 echo.
-"%UV%" run --frozen --no-dev --project app\console ai-live-interpreter-console %*
+"%UV%" run --python 3.13 --frozen --no-dev --project app\console ai-live-interpreter-console %*
 if errorlevel 1 goto failed
 exit /b 0
 

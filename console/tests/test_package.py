@@ -34,7 +34,8 @@ def test_zips(tmp_path):
 
 
 def test_start_files_say_the_same():
-    """And both pass the language on."""
+    """And both pass the language on, and use the Python that the tests use."""
+    python = (CONSOLE.parent / ".python-version").read_text().strip()
     for name in package.START.values():
         text = (CONSOLE / "launchers" / name).read_text(encoding="utf-8")
-        assert "正在為這個使用者安裝 uv" in text and "AI_LIVE_INTERPRETER_CONSOLE_LANG" in text and "--frozen --no-dev" in text
+        assert "正在為這個使用者安裝 uv" in text and "AI_LIVE_INTERPRETER_CONSOLE_LANG" in text and f"--python {python} --frozen --no-dev" in text

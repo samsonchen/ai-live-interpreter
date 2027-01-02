@@ -146,5 +146,6 @@
  "problem.port_in_use": "連接埠 {port} 已被其他程式使用。請關閉該程式，或在「設定」選擇其他連接埠。",
  "problem.no_connection": "cloudflared 無法連線到 Cloudflare。請檢查網路連線，有些網路會封鎖它。",
  "problem.test_failed": "已有網址，但無法使用。如果是您自己的網址：同一個 tunnel 是否正在另一台電腦上執行？",
+ "problem.too_many_requests": "Cloudflare 暫時不再提供臨時網址給這個網路。請稍後再試，或使用您自己的網址。",
  "problem.cloudflared_ended": "cloudflared 自行結束了。詳情請看資料夾中 logs 裡的 core.log。"
 }

@@ -146,5 +146,6 @@
  "problem.port_in_use": "Port {port} is used by another program. Close that program, or choose another port in Settings.",
  "problem.no_connection": "cloudflared got no connection to Cloudflare. Check the internet connection; some networks block it.",
  "problem.test_failed": "There is an address, but it doesn't work. With your own address: is the same tunnel running on another computer?",
+ "problem.too_many_requests": "Cloudflare gives this network no more temporary addresses for now. Try again later, or use your own address.",
  "problem.cloudflared_ended": "cloudflared ended by itself. Details are in logs, core.log, in the data folder."
 }

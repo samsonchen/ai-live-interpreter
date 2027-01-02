@@ -31,7 +31,7 @@ fi
 
 echo "$M_START"
 echo
-"$UV" run --frozen --no-dev --project app/console ai-live-interpreter-console "$@"
+"$UV" run --python 3.13 --frozen --no-dev --project app/console ai-live-interpreter-console "$@"
 status=$?
 if [ "$status" -ne 0 ]; then
   echo

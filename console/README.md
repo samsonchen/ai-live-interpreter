@@ -16,6 +16,7 @@ doesn't open it.
 
 Settings and keys are kept in `~/Library/Application Support/ai-live-interpreter-console` on macOS and
 `%APPDATA%\ai-live-interpreter-console` on Windows. The page never shows a saved key again, and it answers only on this computer.
+The start file for Windows installs the packages in `%LOCALAPPDATA%\ai-live-interpreter-console`, because paths there stay short.
 
 ## Development
 
