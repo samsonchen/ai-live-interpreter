@@ -183,7 +183,7 @@ fainter copy with a room's echo, noise and up to 0.3 s of delay. **This is a cal
 | Two people at once, 8 dB, similar microphones or normal levels known | | 1 of 85 |
 | Two people at once, 8 dB, microphones 5 dB apart, levels not known yet | | 4 to 5 of 85 |
 
-Of the copies that were dropped, 4 to 53% had been visible for a moment while the person was speaking.
+Of the copies that were dropped, between 2% and about half had been visible for a moment while the person was speaking.
 
 ## Settled so far
 

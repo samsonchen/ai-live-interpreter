@@ -15,6 +15,7 @@ Start with `--tunnel quick`, or without it on the same network.
 - [ ] Lock the phone, or switch apps, and come back: does the microphone start again?
 - [ ] Three phones with three languages (M3).
 - [ ] A Japanese and a Chinese phone both hear an English sentence: it must appear once on each, in the middle, without a name.
+- [ ] The same two phones, short Chinese such as 看起來不錯, with some background noise: it stays with the Chinese phone.
 - [ ] Quick Tunnel on mobile data for 30 minutes (G1).
 - [ ] One table (G3): phones 50 cm to 1 m apart, microphones on. Take turns, then talk at the same time; then two phones
   with the same language. Does anything appear twice, and is anything lost?

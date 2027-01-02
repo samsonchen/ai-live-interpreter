@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from .chinese import surely_chinese
+
 
 @dataclass(frozen=True)
 class Language:
@@ -48,4 +50,4 @@ def other_language(text: str, lang: str, words: int = 2) -> bool:
         return kana + han > letters / 2
     if lang == "zh-TW":
         return kana + hangul > letters / 4
-    return hangul > letters / 2 or (not kana and han >= 6)  # a Japanese sentence of that length has kana
+    return hangul > letters / 2 or (han > 0 and not kana and (han >= 6 or surely_chinese(text)))  # a Japanese sentence of that length has kana

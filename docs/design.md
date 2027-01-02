@@ -249,7 +249,7 @@ timestamps stay off until gate G4 shows that they help.
 `stt/endpoint.py` decides when a sentence ends, as for local recognition: ElevenLabs' own default waits 1.5 s, and a
 shorter wait split sentences ([results](m0-results.md)). Starting values **(M0)**: speech starts 8 dB above the background
 noise and ends after 0.6 s of quiet. After 15 s a pause of 0.16 s is enough, and 20 s is the limit, because ElevenLabs
-ends a sentence by itself after about 36 s.
+ends a sentence by itself after about 36 s. Noise can keep a sentence open, so it also ends after 3.5 s without new words.
 
 ElevenLabs closes a connection after 15 s without messages, so Core closes it after 12 s without speech and opens it again
 at the next sound. Core keeps the sound of a sentence until its final text has arrived, and sends it again if the
@@ -345,7 +345,7 @@ down what was really said, even on a phone set to another language.
 |---|---|---|
 | Same speech on two phones, any languages | Same pattern, and the other phone leads in at least 80% of the speech | Drop the fainter one |
 | One phone's text is clearly in another language's letters, the other's isn't | Overlaps in time for at least 80% of the speech | Drop the one in the wrong language, **even if it is louder**: a speakerphone may hear a person better than their own phone |
-| Same text on both phones, even if the speech is too short to compare its sound | Overlaps in time; texts at least 70% alike | Drop the fainter one |
+| Same text on both phones, even if the speech is too short to compare its sound | Overlaps in time; texts at least 70% alike | Drop the one that is fainter **where they overlap**: noise can make one of them much longer |
 | Different speech at the same time | Patterns differ, or each phone leads for a part | Keep both |
 
 Values, found with simulated tables ([results](m0-results.md)) and still to be checked on real ones **(M0)**: loudness in
@@ -358,6 +358,9 @@ steady amount. Another microphone starts this again.
 already shown disappear when they turn out to be a copy. A copy that was finished first is taken back within 3 s. If the
 nearer phone's recognizer understood nothing, the copy stays. A final text that looks like a copy of a sentence that isn't
 finished is held back until that one's text is final, because only then is its language certain.
+
+Chinese on a Japanese phone is recognized even without many characters: by forms that Japan doesn't use (來, 說) and by
+everyday words (不錯, 謝謝). A few short words, such as 大丈夫 and 了解, exist in both and stay undecided.
 
 **Limit:** a louder device still wins if its language uses the same letters, such as a German speakerphone that hears an
 English speaker.

@@ -82,6 +82,10 @@ def compare(faint: dict[int, float], loud: dict[int, float], first: int, last: i
     return best
 
 
+def _alike(one: str, other: str) -> bool:
+    return bool(one.strip("?") and other) and difflib.SequenceMatcher(None, one, other, autojunk=False).ratio() >= SAME_TEXT
+
+
 class Crosstalk:
     def __init__(self) -> None:
         self.ears: dict[str, Ear] = {}
@@ -185,9 +189,18 @@ class Crosstalk:
                 and t.start < self._until(talk) + BUCKET * SHIFT and self._until(t) > talk.start - BUCKET * SHIFT]
 
     def _level(self, talk: Talk) -> float | None:
-        levels = self.ears[talk.phone].levels if talk.phone in self.ears else {}
-        said = sorted(levels[i] for i in range(int(talk.start / BUCKET), int(self._until(talk) / BUCKET) + 1) if i in levels)
+        return self._loudness(talk.phone, talk.start, self._until(talk))
+
+    def _loudness(self, phone: str, start: float, end: float) -> float | None:
+        levels = self.ears[phone].levels if phone in self.ears else {}
+        said = sorted(levels[i] for i in range(int(start / BUCKET), int(end / BUCKET) + 1) if i in levels)
         return _part(said, 0.8) if said else None
+
+    def _together(self, talk: Talk, rival: Talk) -> bool:
+        """Did they speak at the same time for at least half of the shorter sentence?"""
+        ends = self._until(talk), self._until(rival)
+        both = min(ends) - max(talk.start, rival.start) + BUCKET * SHIFT
+        return both >= min(ends[0] - talk.start, ends[1] - rival.start) / 2
 
     def _offset(self, faint: str, loud: str) -> float | None:
         """Microphones differ: how much louder `faint` records its own user than `loud` does. None: not known yet."""
@@ -197,7 +210,9 @@ class Crosstalk:
         return _part(sorted(a), 0.5) - _part(sorted(b), 0.5)
 
     def _fainter(self, talk: Talk, rival: Talk) -> bool:
-        mine, other = self._level(talk), self._level(rival)
+        """Only where they overlap: background noise can make one of them much longer."""
+        start, end = max(talk.start, rival.start), min(self._until(talk), self._until(rival))
+        mine, other = self._loudness(talk.phone, start, end), self._loudness(rival.phone, start, end)
         return mine is not None and other is not None and mine <= other + (self._offset(talk.phone, rival.phone) or 0.0)
 
     def _better(self, talk: Talk, rivals: list[Talk]) -> list[Talk]:
@@ -211,14 +226,15 @@ class Crosstalk:
         for phone in {r.phone for r in rivals}:  # the other phone may have cut the same speech into several sentences
             # However loud: a phone that is set to another language than the one spoken is not the speaker's own.
             theirs = [r for r in rivals if r.phone == phone and (talk.wrong_language or not r.wrong_language)]
+            together = [r for r in theirs if self._together(talk, r)]
+            texts = [[r] for r in together] + [sorted(together, key=lambda r: r.start)]
+            for same in texts:
+                if _alike(talk.text, "".join(r.text for r in same)) and any(self._fainter(talk, r) for r in same):
+                    return theirs
             covered = sum(any(r.start / BUCKET - SHIFT <= i <= self._until(r) / BUCKET + SHIFT for r in theirs) for i in speech)
             if covered < COVERED * len(speech):
                 continue
             if talk.wrong_language and not any(r.wrong_language for r in theirs):
-                return theirs
-            said_there = "".join(r.text for r in sorted(theirs, key=lambda r: r.start))
-            same = difflib.SequenceMatcher(None, talk.text, said_there, autojunk=False).ratio() >= SAME_TEXT if talk.text.strip("?") else False
-            if same and any(self._fainter(talk, r) for r in theirs):
                 return theirs
             offset = self._offset(talk.phone, phone)
             alike, leads, change = compare(levels, self.ears[phone].levels, first, last, offset or 0.0)

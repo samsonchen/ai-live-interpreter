@@ -23,6 +23,8 @@ CLOSE_IDLE_AFTER = 12.0  # seconds without speech; ElevenLabs itself closes afte
 OPEN_TIMEOUT = 10.0
 FINAL_TIMEOUT = 6.0  # from the end of a sentence to its final text
 WAITS = (0.3, 1, 2, 4, 8)
+NO_NEW_WORDS = 3.5  # seconds without new words that end a sentence, if noise keeps it open. In real sessions, up to 2.9 s
+# passed between words of the same sentence.
 PIECE = 32000  # at most 1 s of audio in one message
 MAX_WAITING = 4  # sentences without a final text; more means that the recognizer is not keeping up
 
@@ -36,6 +38,8 @@ class Sentence:
     ended: bool = False
     committed: bool = False
     deadline: float | None = None
+    words: str = ""  # letters and digits recognized so far
+    words_at: float = 0.0
 
 
 class Voice:
@@ -65,6 +69,9 @@ class Voice:
                     self._give_up(self._waiting[0])
                 self._waiting.append(Sentence(self._start(), self.lang))
             self._add(found)
+        last = self._waiting[-1] if self._waiting else None
+        if last and last.words and not last.ended and asyncio.get_running_loop().time() - last.words_at > NO_NEW_WORDS:
+            self.pause()
 
     @property
     def levels(self) -> list[float]:
@@ -208,6 +215,9 @@ class Voice:
         if event.final:
             self._waiting.popleft()
             self._wake.set()
+        words = "".join(c for c in event.text.casefold() if c.isalnum())
+        if words != sentence.words:
+            sentence.words, sentence.words_at = words, asyncio.get_running_loop().time()
         self._heard(sentence.segment, event.text, event.final)
 
     async def _drop_stream(self) -> None:

@@ -134,10 +134,11 @@ def test_from_sound_to_screens(virtual):
 
     class Stream:
         def __init__(self, lang):
-            self.answers, self.text = asyncio.Queue(), "我們明天三點開會" if lang == "zh-TW" else "Women mean Tianshan dien"
+            self.fed, self.answers, self.text = 0, asyncio.Queue(), "我們明天三點開會" if lang == "zh-TW" else "Women mean Tianshan dien"
 
         async def feed(self, pcm):
-            self.answers.put_nowait(Heard(self.text[:8], False))
+            self.fed += 1
+            self.answers.put_nowait(Heard(self.text[: 2 + self.fed // 8], False))
 
         async def commit(self):
             self.answers.put_nowait(Heard(self.text, True))
@@ -324,3 +325,27 @@ def test_no_translation_line_for_readers_of_that_language():
     room.translate(segment, "en", 1, "How are you", final=True)
     view = room.view(segment, b)
     assert (view["source"], view["text"], view["speaker"]) == ("How are you?", "", None)
+
+
+@pytest.mark.parametrize("nearer", ["short", "long"])
+def test_copy_inside_a_sentence_that_noise_keeps_open(nearer):
+    """The speakerphone started with noise, 5 s before, and is still listening."""
+    talk, sound = Crosstalk(), voice(1, 1)
+    near, far = sound, fainter(sound, 8)
+    talk.hear("long", 18, mix([-58] * 400, [-90] * 250 + (near if nearer == "long" else far) + [-90] * 100))
+    talk.hear("short", 16, [-70] * 10 + (near if nearer == "short" else far))
+    talk.start("s1", "long", 10), talk.start("s2", "short", 15), talk.end("s2", 16)
+    talk.note("s1", "Looks pretty good。", True, False), talk.note("s2", "Looks pretty good.", True, True)
+    first = talk.settle("s2", True)
+    talk.end("s1", 18), talk.note("s1", "Looks pretty good。", True, True)
+    assert (first, talk.settle("s1", True)) == ((False, True) if nearer == "short" else (True, False))
+
+
+@pytest.mark.parametrize("text", ["看起來不錯。", "看起来不错。", "你好嗎？", "謝謝", "謝謝。", "好的", "可以", "我知道", "不好意思", "一起去吃飯", "沒有", "今天天氣很冷"])
+def test_short_chinese_on_a_japanese_phone(text):
+    assert other_language(text, "ja") and not other_language(text, "zh-TW")
+
+
+@pytest.mark.parametrize("text", ["大丈夫", "了解。", "会議中", "今日", "我慢", "東京都", "全部", "目的地", "国際会議", "何時？", "多分", "最高！", "看護師", "不可能", "有名"])
+def test_short_japanese_without_kana(text):
+    assert not other_language(text, "ja")

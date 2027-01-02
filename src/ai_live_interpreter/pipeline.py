@@ -137,8 +137,8 @@ class Pipeline:
             line.stop()
 
     def _heard(self, segment: Segment, text: str, final: bool) -> None:
-        text = taiwan(text.strip(), segment.lang)
-        wrong = other_language(text, segment.lang)
+        wrong = other_language(text, segment.lang)  # before the conversion, which removes some of the signs
+        text = taiwan(text.strip(), "zh-TW" if wrong else segment.lang)
         if final and not text:
             self.crosstalk.nothing(segment.id)
         elif text:

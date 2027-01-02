@@ -217,3 +217,47 @@ def test_dead_provider_gives_up_old_sentences(virtual):
         await voice.close()
 
     virtual(go())
+
+
+def test_noise_does_not_keep_a_sentence_open(virtual):
+    """Loud noise goes on after the words: the sentence ends when no new words arrive."""
+    class Recognizer:
+        label, needs_audio = "test", True
+
+        async def open(self, lang):
+            return Stream()
+
+    class Stream:
+        def __init__(self):
+            self.answers, self.fed = asyncio.Queue(), 0
+
+        async def feed(self, pcm):
+            self.fed += len(pcm) / 2 / RATE
+            if self.fed < 12:
+                text = "one two three four five six seven eight"[: int(self.fed * 4)]
+                self.answers.put_nowait(Heard(text + "." * (int(self.fed * 10) % 2), False))  # only the full stop comes and goes
+
+        async def commit(self):
+            self.answers.put_nowait(Heard("one two three four five six seven eight", True))
+
+        async def events(self):
+            while True:
+                yield await self.answers.get()
+
+        async def close(self): ...
+
+    async def run():
+        room, ended = Room(), []
+        person, clock = room.join("A", "en", 0), asyncio.get_running_loop().time
+        began = clock()
+        voice = Voice(Recognizer(), "en", lambda: room.start(person.id, clock()), lambda *a: None, lambda kind: None,
+                      lambda segment, quiet: ended.append(clock() - began))
+        sound = noise(1) + speech(18)
+        for at in range(0, len(sound), 3200):
+            voice.audio(sound[at : at + 3200])
+            await asyncio.sleep(0.1)
+        await voice.close()
+        return ended
+
+    first = virtual(run())[0]
+    assert 12.5 < first < 15.5  # the last new words come after about 10 s of speech
