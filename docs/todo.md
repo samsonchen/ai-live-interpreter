@@ -23,8 +23,9 @@ Start with `--tunnel quick`, or without it on the same network.
 
 ## Local models
 
-- [ ] Try `--stt local` and `--translator local` on a real server: delay, noise without words (does it invent text?), and what
-  it writes when somebody speaks another language than the phone's.
+- [x] Try `--stt local` and `--translator local` on a real server with simulated phones (2027-01-02).
+- [ ] The same with real phones, voices and room noise. Does noise still bring up words? Is a quiet or whispering voice lost?
+- [ ] Use the check for a voice before ElevenLabs, too: it would save the cost of noise.
 - [ ] Ollama for translation.
 - [ ] A setup guide for local translation, and a tested value of `max_open_mics` for local recognition.
 

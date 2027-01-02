@@ -123,6 +123,21 @@ included, in two runs of 13 to 16 sentences.
 - **Quality**, a first impression from 20 sentences: Gemma 4 is better with hard words and writes spoken Japanese. Hy-MT3
   is weaker there. Its FP8 version sometimes wrote Simplified Chinese or the wrong language.
 
+### Local servers in the real program
+
+2027-01-02, Qwen3-ASR-1.7B and Gemma 4 26B with the draft model, both on one DGX Spark.
+
+- **Invented words:** for silence, hiss and clicks, Qwen3-ASR wrote "Okay.", "I'm not sure.", 嗯 or はい, depending on the language it
+  was told. Leaving out the language didn't stop that. So Core looks for the pitch of a voice first (`stt/voicing.py`). In 53
+  pieces of speech, the fewest steps with a pitch were 9; made-up noise had at most 2 in a second. Real room noise hasn't been tried.
+- **Speech in another language:** told the phone's language, the recognizer sometimes translated. Of 20 English recordings told to
+  be Japanese, only 4 came back in English. Without a language, all 60 full recordings and all 21 short phrases came back in the
+  language spoken. Short unfinished sound is worse without it: 2 of 20 for the first 1.5 s of Japanese recordings.
+- **Whole program**, two simulated phones (Chinese and Japanese) that both heard 8 short phrases in Chinese, Japanese or English,
+  one 10 dB fainter, then noise: every phrase appeared once, with the right person or with nobody, and the noise didn't appear.
+  After the sentence had ended: final text 0.20 s (slowest 0.26), final translation 0.39 s (slowest 0.49). Add the 0.6 s of
+  quiet that ends a sentence. These were computer voices, one at a time; long sentences and several speakers take longer, as above.
+
 ### What the tests cost
 
 From the usage exports of both accounts:

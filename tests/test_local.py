@@ -1,8 +1,11 @@
 """Local servers, played by a small web server of our own."""
 
+import array
 import asyncio
 import io
 import logging
+import math
+import random
 import wave
 from contextlib import asynccontextmanager
 
@@ -15,11 +18,12 @@ from ai_live_interpreter.config import Config
 from ai_live_interpreter.local_server import LocalProblem, find_model
 from ai_live_interpreter.stt import base as stt
 from ai_live_interpreter.stt.local import LocalRecognizer
+from ai_live_interpreter.stt.voicing import Voicing
 from ai_live_interpreter.translate import base as mt
 from ai_live_interpreter.translate.local import LocalTranslator
 
 KEY = "secret-key"
-SECOND = b"\1\0" * 16000
+SECOND = array.array("h", [int(4000 * math.sin(i * 0.05)) for i in range(16000)]).tobytes()  # 127 repetitions a second, like a voice
 JOB = mt.Job("你好", "zh-TW", "en", True, [("p1", "早安")])
 
 
@@ -49,7 +53,7 @@ async def server(status=200, hear=None, chat=(), key="", models=("one",)):
         sound = wave.open(io.BytesIO(fields.pop("file")))
         assert (sound.getframerate(), sound.getnchannels(), sound.getsampwidth()) == (16000, 1, 2)
         asked[-1].update({k: v.decode() for k, v in fields.items()}, seconds=sound.getnframes() / 16000)
-        text = await hear(asked[-1]["seconds"], asked[-1]["language"])
+        text = await hear(asked[-1]["seconds"], asked[-1].get("language"))
         return {"text": text} if isinstance(text, str) else JSONResponse({}, text)
 
     @app.post("/v1/chat/completions")
@@ -83,9 +87,11 @@ async def until_final(stream, finals=1):
 
 
 def test_sentence_so_far_and_then_all_of_it():
+    told = []
+
     async def hear(seconds, language):
-        assert language == "zh"
-        return " 你好 " if seconds < 2 else "你好嗎"
+        told.append((seconds, language))
+        return " 你好 " if seconds < 2 else "你好嗎" if seconds < 3 else "你好嗎？"
 
     async def go():
         async with server(hear=hear) as (url, asked):
@@ -97,23 +103,46 @@ def test_sentence_so_far_and_then_all_of_it():
                     await asyncio.sleep(0.03)
                 await stream.feed(SECOND)
                 await asyncio.sleep(0.1)
+                await stream.feed(SECOND)
+                await asyncio.sleep(0.1)
                 await stream.commit()
 
             speaking = asyncio.create_task(speak())
             heard = await until_final(stream)
             await speaking, await stream.close()
-            assert heard == [stt.Heard("你好", False), stt.Heard("你好嗎", False), stt.Heard("你好嗎", True)]
+            assert heard == [stt.Heard("你好", False), stt.Heard("你好嗎", False), stt.Heard("你好嗎？", False), stt.Heard("你好嗎？", True)]
             calls = [a["seconds"] for a in asked]
-            assert calls[:3] == [0.5, 1, 2] and calls[-1] == 2 and {a["auth"] for a in asked} == {None}
+            assert calls == [0.5, 1, 2, 3, 3] and {a["auth"] for a in asked} == {None}
+            assert told == [(0.5, "zh"), (1, "zh"), (2, "zh"), (3, None), (3, None)]  # all of it: without the language
             assert asked[0]["model"] == "one" and asked[0]["temperature"] == "0"
 
     asyncio.run(go())
 
 
+def test_noise_is_never_sent():
+    async def go():
+        async with server(hear=None) as (url, asked):
+            stream = await LocalRecognizer(url, "", "one").open("en")
+            noise = random.Random(1)
+            await stream.feed(array.array("h", [int(noise.gauss(0, 900)) for _ in range(48000)]).tobytes()), await stream.feed(bytes(32000))
+            await stream.commit()
+            assert await until_final(stream) == [stt.Heard("", True)] and asked == []
+
+    asyncio.run(go())
+
+
+def test_voice_in_small_pieces_and_with_noise():
+    noise = random.Random(1)
+    sound = array.array("h", [int(v + noise.gauss(0, 800)) for v in array.array("h", SECOND)]).tobytes()
+    voice = Voicing()
+    found = [voice.feed(sound[i : i + 333]) for i in range(0, len(sound), 333)]
+    assert not found[5] and found[-1] and voice.feed(b"")
+
+
 def test_final_does_not_wait_for_the_sentence_so_far():
     """The next sentence may already be running; the answers stay in order."""
     async def hear(seconds, language):
-        await asyncio.sleep({1: 30, 1.5: 0.3, 0.25: 0}[seconds])
+        await asyncio.sleep({1: 30, 1.5: 0.3, 0.5: 0}[seconds])
         return f"{seconds}"
 
     async def go():
@@ -123,8 +152,8 @@ def test_final_does_not_wait_for_the_sentence_so_far():
             listening = asyncio.create_task(until_final(stream, 2))
             await asyncio.sleep(0.1)
             await stream.feed(SECOND[:16000]), await stream.commit()
-            await stream.feed(SECOND[:8000]), await stream.commit()
-            assert await listening == [stt.Heard("1.5", True), stt.Heard("0.25", True)]
+            await stream.feed(SECOND[:16000]), await stream.commit()
+            assert await listening == [stt.Heard("1.5", True), stt.Heard("0.5", True)]
 
     asyncio.run(go())
 

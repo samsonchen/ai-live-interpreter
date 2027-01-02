@@ -9,7 +9,7 @@ ai-live-interpreter runs on the host's own computer. People join from their phon
 talk; everyone reads the others live in their own language. Phones connect over WebSocket through a Cloudflare tunnel.
 Speech recognition and translation are two separate API connections, each cloud or local.
 
-**Status:** M1, M2, M3 (local models not yet tried on a real server), the check for overheard speech (M4) and both tunnels of M5 are built on the
+**Status:** M1, M2, M3 (local models tried with simulated phones only), the check for overheard speech (M4) and both tunnels of M5 are built on the
 branch `feat/core`, but not yet tried properly on real phones. M0 has open gates. Update this line when a milestone is done.
 
 ## Read before building, in this order

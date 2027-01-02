@@ -296,6 +296,11 @@ audio. Core makes it live (`stt/local.py`):
   is the final text. Very long speech is closed at
   a pause or after 20 s **(M0)**.
 
+- **Noise:** Qwen3-ASR invents words for it, so sound without the pitch of a voice is never sent (`stt/voicing.py`). A hum passes.
+- **Language:** it is told only for unfinished sound shorter than 3 s. The final text is always asked without it, because
+  otherwise the recognizer may translate instead of writing what was said, and §7.4 would credit the wrong person
+  ([results](m0-results.md#local-servers-in-the-real-program)).
+
 First model to try: Qwen3-ASR-1.7B on vLLM ([setup guide](local-qwen3-asr.md)). OpenAI's open Whisper models run on the
 same kind of server, so they need no extra code. Ollama may serve translation, but don't assume it can serve
 recognition.
