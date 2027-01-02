@@ -1,5 +1,5 @@
 // The frame: sidebar, language, asking for the state again and again.
-import { S, api, el, header, loadTexts, notice, post, t, toast } from "./core.js";
+import { REPO, S, SITE, api, el, header, loadTexts, notice, post, t, toast } from "./core.js";
 import { icon } from "./icons.js";
 import * as session from "./session.js";
 import * as settings from "./settings.js";
@@ -8,11 +8,14 @@ const LANGUAGES = [["en", "English"], ["zh-TW", "繁體中文"]];
 let drawn = "", timer = 0, main = null, lost = false;
 
 function about() {
-  const row = (name, value) => el("div", { class: "setting-line" }, el("span", {}, name), el("span", { class: "hint" }, value));
+  const fact = (name, value) => [el("dt", {}, t(name)), el("dd", {}, value)];
+  const link = (href) => el("a", { href, target: "_blank", rel: "noopener" }, href.replace("https://", "").replace(/\/$/, ""));
   return el("div", { class: "area-doc" }, header(t("nav.about"), t("about.description")),
-    el("div", { class: "panel" }, el("div", { class: "lines" }, row(t("about.console"), S.state.version), row(t("about.core"), S.state.core_version),
-      el("a", { href: "https://github.com/samsonchen/ai-live-interpreter", target: "_blank", rel: "noopener" }, "github.com/samsonchen/ai-live-interpreter"))),
-    notice("info", t("about.privacy")));
+    el("div", { class: "panel" }, el("div", { class: "about-text" }, el("p", {}, t("about.what")), el("p", {}, t("about.console_is"))),
+      el("dl", { class: "about-facts" }, fact("about.console", S.state.version), fact("about.core", S.state.core_version), fact("about.author", "Samson Chen"),
+        fact("about.license", t("about.license_text")), fact("about.site", link(SITE())), fact("about.guide", link(`${SITE()}quick-start.html`)),
+        fact("about.source", link(REPO)), fact("about.issues", link(`${REPO}/issues`)))),
+    notice("info", t("about.privacy")), el("p", { class: "hint" }, t("about.issues_hint")));
 }
 
 const AREAS = { session: [session.draw, "mic"], settings: [settings.draw, "settings"], about: [about, "about"] };

@@ -55,15 +55,15 @@ def test_file_dialog(system):
             return SimpleNamespace(**{"returncode": 0, "stdout": "", "stderr": "", **answers.pop(0)})
         return go
 
-    assert desktop.choose_config('a "b"', system, run([{"stdout": "/x/王.yml\n"}])) == "/x/王.yml"
+    assert desktop.choose_file('a "b"', desktop.CONFIGS, system, run([{"stdout": "/x/王.yml\n"}])) == "/x/王.yml"
     if system == "darwin":
         assert '\\"b\\"' in asked[0][2]
-        assert desktop.choose_config("t", system, run([{"returncode": 1, "stderr": "User canceled. (-128)"}])) == ""
-        assert desktop.choose_config("t", system, run([{"returncode": 1, "stderr": "(-1743)"}, {"stdout": "/y.yml\n"}])) == "/y.yml"
+        assert desktop.choose_file("t", desktop.ZIPS, system, run([{"returncode": 1, "stderr": "User canceled. (-128)"}])) == ""
+        assert desktop.choose_file("t", desktop.ZIPS, system, run([{"returncode": 1, "stderr": "(-1743)"}, {"stdout": "/y.yml\n"}])) == "/y.yml"
     else:
-        assert desktop.choose_config("t", system, run([{}])) == ""
+        assert desktop.choose_file("t", desktop.ZIPS, system, run([{}])) == ""
     with pytest.raises(desktop.NoDialog):
-        desktop.choose_config("t", system, run([{"returncode": 2, "stderr": "no"}]))
+        desktop.choose_file("t", desktop.ZIPS, system, run([{"returncode": 2, "stderr": "no"}]))
 
 
 @pytest.mark.parametrize("given, language", [("zh-TW", "zh-TW"), ("zh_CN.UTF-8", "zh-TW"), ("en", "en"), ("de-DE", "en")])

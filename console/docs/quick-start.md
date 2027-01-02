@@ -1,5 +1,7 @@
 # Quick start
 
+With pictures: [samsonchen.github.io/ai-live-interpreter](https://samsonchen.github.io/ai-live-interpreter/quick-start.html)
+
 ## What you need
 
 - A Mac or a Windows PC with an internet connection.
@@ -12,8 +14,7 @@
 
 Unzip the file and open the folder.
 
-- **Mac:** double-click **Start AI Live Interpreter.command**. If macOS says that it can't check the file, open **System Settings > Privacy &
-  Security**, scroll down, and choose **Open Anyway**. You do this only once.
+- **Mac:** double-click **AI Live Interpreter**, and choose **Open** if macOS asks.
 - **Windows:** double-click **Start AI Live Interpreter.bat**. If Windows says that it protected your PC, choose **More info**, then
   **Run anyway**.
 
@@ -37,7 +38,8 @@ When you are done, choose **Stop session**, then close the other window.
 You choose this in **Settings**:
 
 - **Temporary address:** works on any network. The address is new each time. For trying out.
-- **My own address:** always the same, and phones come back by themselves after an interruption. Needs a domain on Cloudflare.
+- **My own address:** always the same, and phones come back by themselves after an interruption. Needs a domain on Cloudflare:
+  [how to set it up](https://samsonchen.github.io/ai-live-interpreter/quick-start.html#own-address). Got it as a zip? Choose **Import zip…**.
 - **Same network only:** needs no tunnel, but each phone's browser shows a warning first.
 
 ## If something doesn't work

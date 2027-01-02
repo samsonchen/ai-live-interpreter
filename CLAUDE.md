@@ -11,7 +11,8 @@ Speech recognition and translation are two separate API connections, each cloud 
 
 **Status:** M1, M2, M3 (local models), the check for overheard speech (M4) and both tunnels of M5 are built and work on
 Samson's iPhone and Mac; longer tests with several phones are open. Console (M6) is built and tried on macOS and
-Windows with made-up keys; real use, and a person without a terminal, are open. M0 has open gates. Update this line when a milestone is done.
+Windows with made-up keys; real use, and a person without a terminal, are open. The website (`site/`, published by
+`pages.yml`) and the release scripts are ready for 1.0.0, which is not released yet. M0 has open gates. Update this line when a milestone is done.
 
 ## Read before building, in this order
 
@@ -35,6 +36,7 @@ of truth, no wake lock or permission prompts on phones, and Pinggy.
 - When a value marked **(M0)** is settled, update `docs/design.md` in the same change.
 - **Never Simplified Chinese**, in the interface, captions, translations, documents or tests, except as input when
   testing the conversion. Chinese means Traditional Chinese (Taiwan).
+- **The website in `site/`** has the same parts in English and in `zh-tw/`. A test compares them.
 - Joiner pages are in all eight languages. The host page, Console and user guides are in English and Traditional
   Chinese. Developer documents, code comments and commits are in English.
 - **No reminders about versions in anything users read**: no "needs version X or newer" or "the old option…" in
@@ -79,7 +81,7 @@ This repository is **public**.
 A separate project with its own `pyproject.toml`, `uv.lock`, version, changelog, tests and documents.
 
 - Console depends on Core, never the reverse. Nothing outside `console/` may import, mention or depend on it, except
-  this file, `docs/`, the README and Core's release script.
+  this file, `docs/`, the README, the website and Core's release script.
 - Deleting `console/` leaves Core building, testing and releasing exactly as before. A test checks this.
 - Anything new that Console needs from Core is a separate Core commit first, written for any launcher.
 - It contains no interpreting logic. It starts Core as a child process and reads its status lines.
@@ -103,7 +105,8 @@ uv run ai-live-interpreter --stt local --translator local # the host's own serve
 uv run --project console ai-live-interpreter-console
 uv run --directory console pytest
 uv run --directory console --with playwright tools/ui_check.py   # Console's page in a real Chrome, with a stand-in for Core
-uv run console/tools/package.py                   # Console's zips for macOS and Windows
+uv run --directory console python tools/release.py --build-only   # Console's zips, signed Mac app included; no release
+uv run --directory console --with playwright --with pillow tools/site_pictures.py   # the website's pictures, after the pages change
 ```
 
 ## Testing

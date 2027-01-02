@@ -49,6 +49,7 @@ dependencies = [
     { name = "ai-live-interpreter" },
     { name = "fastapi" },
     { name = "httpx" },
+    { name = "pyyaml" },
     { name = "uvicorn" },
 ]
 
@@ -62,6 +63,7 @@ requires-dist = [
     { name = "ai-live-interpreter", editable = "../" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.27" },
+    { name = "pyyaml", specifier = ">=6.0.5" },
     { name = "uvicorn", specifier = ">=0.30" },
 ]
 

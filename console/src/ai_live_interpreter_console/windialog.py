@@ -1,15 +1,17 @@
-"""The Windows file dialog, run as its own short Python process by filedialog.py. Adapted from simple-ars.
+"""The Windows file dialog, run as its own short Python process by desktop.py. Adapted from simple-ars.
 
-    python -I windialog.py TITLE START_DIR FILTER
+    python -I windialog.py TITLE START_DIR FILTER [PID]
 
-FILTER is "Name|pattern|Name|pattern". It prints the chosen path (UTF-8) and exits 0; prints nothing and exits 0 after Cancel; exits 2
+FILTER is "Name|pattern|Name|pattern". When the process PID ends, the dialog closes too. It prints the chosen path (UTF-8) and exits 0; prints nothing and exits 0 after Cancel; exits 2
 with a message on stderr when the dialog can't be shown. The dialog belongs to an invisible window that is brought in front of the
 browser first, borrowing its input queue for a moment: Windows lets only the foreground process bring a window forward.
 """
 from __future__ import annotations
 
 import ctypes
+import os
 import sys
+import threading
 from ctypes import wintypes as w
 
 MAX_PATH_CHARS = 32768
@@ -133,15 +135,33 @@ def choose(title: str, start: str, spec: str) -> str | None:
             user32.DestroyWindow(owner)
 
 
-USAGE = "usage: windialog.py TITLE START_DIR FILTER"
+USAGE = "usage: windialog.py TITLE START_DIR FILTER [PID]"
+SYNCHRONIZE, INFINITE = 0x00100000, 0xFFFFFFFF
+
+
+def end_with(pid: int) -> None:
+    """Closes the dialog when that process is gone: nobody would read the answer."""
+    kernel32 = ctypes.windll.kernel32
+    kernel32.OpenProcess.restype, kernel32.OpenProcess.argtypes = w.HANDLE, [w.DWORD, w.BOOL, w.DWORD]
+    kernel32.WaitForSingleObject.argtypes = [w.HANDLE, w.DWORD]
+    process = kernel32.OpenProcess(SYNCHRONIZE, False, pid)
+
+    def wait() -> None:
+        if process:
+            kernel32.WaitForSingleObject(process, INFINITE)
+        os._exit(0)
+
+    threading.Thread(target=wait, daemon=True).start()
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 3:
+    if len(argv) not in (3, 4):
         print(USAGE, file=sys.stderr)
         return 2
     try:
-        path = choose(*argv)
+        if argv[3:]:
+            end_with(int(argv[3]))
+        path = choose(*argv[:3])
     except OSError as e:
         print(str(e), file=sys.stderr)
         return 2

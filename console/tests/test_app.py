@@ -83,6 +83,27 @@ def test_tunnel_file_brings_its_port(client, plan, folder):
     assert client.get("/api/state").json()["settings"]["tunnel_address"] == ""
 
 
+def test_import_of_a_tunnel(client, tmp_path, monkeypatch):
+    from test_tunnelzip import ID, good
+    home = tmp_path / "home"
+    monkeypatch.setattr(module.Path, "home", lambda: home)
+    chosen = [""]
+    monkeypatch.setattr(module.desktop, "choose_file", lambda *a: chosen[0])
+    ask = lambda end="": client.post(f"/api/import-tunnel{end}", json={})  # noqa: E731
+    assert ask().json() == {"path": ""} and ask("/replace").json() == {"path": ""}
+    chosen[0] = str(good(tmp_path))
+    config = home / ".cloudflared/talk.yml"
+    answer = ask()
+    assert answer.json() == {"path": str(config)} and "s3cret" not in answer.text
+    settings = client.get("/api/state").json()["settings"]
+    assert (settings["tunnel"], settings["tunnel_config"]) == ("named", str(config))
+    config.write_text("mine", encoding="utf-8")
+    assert ask().json() == {"replace": ["talk.yml"]} and config.read_text(encoding="utf-8") == "mine"
+    assert ask("/replace").json() == {"path": str(config)} and ID in config.read_text(encoding="utf-8")
+    chosen[0] = __file__
+    assert ask().json() == {"error": "not_zip"}
+
+
 def test_page_and_its_texts(client):
     assert "/static/js/main.js" in client.get("/").text and client.get("/static/js/main.js").status_code == 200
     en, zh = (json.loads((STATIC / f"i18n/{lang}.json").read_text(encoding="utf-8")) for lang in ("en", "zh-TW"))
@@ -94,6 +115,8 @@ def test_page_and_its_texts(client):
     agents = (CONSOLE.parent / "docs/for-ai-agents.md").read_text(encoding="utf-8")
     codes = set(re.findall(r"^\| `(\w+)` \| [^`]", agents, re.MULTILINE)) - {n for n in re.findall(r"`(\w+_JSON)`", agents)}
     assert len(codes) > 15 and {f"problem.{c}" for c in codes} <= en.keys()
+    zips = (Path(module.__file__).parent / "tunnelzip.py").read_text(encoding="utf-8")
+    assert {f"zip.{r}" for r in re.findall(r'BadZip\("(\w+)"', zips)} == {k for k in en if k.startswith("zip.") and "replace" not in k}
     assert "innerHTML" not in source and "confirm(" not in source
 
 

@@ -15,6 +15,7 @@ async function setLanguage(code) {
   document.documentElement.lang = code;
   document.title = t("title");
   for (const element of document.querySelectorAll("[data-t]")) element.textContent = t(element.dataset.t);
+  document.querySelector(".credit a").href = `https://samsonchen.github.io/ai-live-interpreter/${code === "zh-TW" ? "zh-tw/" : ""}`;
   draw();
 }
 

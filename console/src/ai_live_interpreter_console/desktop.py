@@ -36,14 +36,17 @@ def quoted(text: str) -> str:
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def choose_config(title: str, system: str = sys.platform, run=subprocess.run) -> str:
-    """The path of a tunnel's config file; "" after Cancel. Starts in ~/.cloudflared, which is normally hidden."""
-    folder = Path.home() / ".cloudflared"
+CONFIGS = ".cloudflared", "Cloudflare config (*.yml;*.yaml)|*.yml;*.yaml|All files (*.*)|*.*"  # the folder is normally hidden
+ZIPS = "Downloads", "Zip (*.zip)|*.zip|All files (*.*)|*.*"
+
+
+def choose_file(title: str, kind: tuple[str, str] = CONFIGS, system: str = sys.platform, run=subprocess.run) -> str:
+    """The path of the chosen file; "" after Cancel. `kind`: where to start, and the filter on Windows."""
+    folder = Path.home() / kind[0]
     start = str(folder if folder.is_dir() else Path.home())
     options = {"capture_output": True, "text": True, "encoding": "utf-8", "errors": "replace"}
     if system == "win32":
-        program = [sys.executable, "-I", str(Path(__file__).with_name("windialog.py")), title, start,
-                   "Cloudflare config (*.yml;*.yaml)|*.yml;*.yaml|All files (*.*)|*.*"]
+        program = [sys.executable, "-I", str(Path(__file__).with_name("windialog.py")), title, start, kind[1], str(os.getpid())]
         commands = [program]
         options["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     elif system == "darwin":

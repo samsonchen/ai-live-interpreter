@@ -2,8 +2,6 @@
 import { S, api, busy, button, el, header, notice, post, problemText, t, toast } from "./core.js";
 import { icon } from "./icons.js";
 
-const PART = { elevenlabs_key: "services", anthropic_key: "services", stt_url: "services", llm_url: "services", tunnel_config: "tunnel" };
-
 const clock = (s) => `${s >= 3600 ? `${Math.floor(s / 3600)}:` : ""}${String(Math.floor(s / 60) % 60).padStart(s >= 3600 ? 2 : 1, "0")}:${String(s % 60).padStart(2, "0")}`;
 export const tunnelIcon = { quick: "cloud", named: "link", none: "wifi" };
 
@@ -18,13 +16,9 @@ export function tick() {
   if (node) node.textContent = clock(S.state.session.seconds ?? 0);
 }
 
-function change(to) {
-  return button(t("change"), { class: "link", onclick: () => S.show("settings", to) });
-}
-
-function line(name, text, missing, to) {
+function line(name, text, missing) {
   return el("div", { class: `line${missing ? " bad" : ""}` }, icon(missing ? "alert" : name),
-    el("span", { class: "line-text" }, text, missing && el("span", { class: "line-note" }, ` ${t(`missing.${missing}`)}`)), change(to));
+    el("span", { class: "line-text" }, text, missing && el("span", { class: "line-note" }, ` ${t(`missing.${missing}`)}`)));
 }
 
 function cloudflaredPanel() {
@@ -46,9 +40,9 @@ function startPanel() {
   return el("div", { class: "panel" },
     el("div", { class: "panel-head" }, el("h3", {}, t("session.start_title"))),
     el("div", { class: "lines" },
-      line("mic", t(`session.stt_${settings.stt}`), lacks("elevenlabs_key", "stt_url"), "services"),
-      line("translate", t(`session.translator_${settings.translator}`), lacks("anthropic_key", "llm_url"), "services"),
-      line(tunnelIcon[settings.tunnel], t(`session.tunnel_${settings.tunnel}`, { address: settings.tunnel_address.replace("https://", "") }), lacks("tunnel_config"), "tunnel")),
+      line("mic", t(`session.stt_${settings.stt}`), lacks("elevenlabs_key", "stt_url")),
+      line("translate", t(`session.translator_${settings.translator}`), lacks("anthropic_key", "llm_url")),
+      line(tunnelIcon[settings.tunnel], t(`session.tunnel_${settings.tunnel}`, { address: settings.tunnel_address.replace("https://", "") }), lacks("tunnel_config"))),
     el("div", { class: "foot" },
       blocked && el("div", { class: "blocked", id: "blocked" }, icon("alert"), t(missing.length === 1 && missing[0] === "cloudflared" ? "session.blocked_cloudflared" : "session.blocked")),
       button(t("session.start"), { class: "primary big", id: "start", icon: "play", disabled: blocked, onclick: (e) => busy(e.currentTarget, () => S.update(post("/api/start"))) })));

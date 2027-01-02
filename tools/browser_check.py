@@ -51,6 +51,8 @@ try:
             phone.fill("#name", name)
             expect(phone.locator("#name-missing")).to_be_hidden()
             shot(phone, f"join-{name}")
+            site = phone.locator("#enter .credit a").get_attribute("href")
+            assert site == "https://samsonchen.github.io/ai-live-interpreter/" + ("zh-tw/" if name == "Mei" else ""), site
             phone.click("#join")
         expect(ann.locator("article.committed:not(.mine) p").first).to_contain_text("[zh-TW→en]", timeout=10000)
         expect(ann.locator("article:not(.mine) h3").first).to_have_text("Mei")
@@ -172,6 +174,7 @@ try:
         host.click("#yes")
         expect(host.locator("#message")).to_contain_text("ended")
         expect(mei.locator("#over-text")).to_have_text("活動已結束。")
+        expect(mei.locator("#over .credit")).to_be_visible()
         core.wait(8)
         print("ok  ended for everyone; exit code", core.returncode)
         problems = [x for x in problems if "404" not in x]

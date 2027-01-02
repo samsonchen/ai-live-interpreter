@@ -1,4 +1,5 @@
 // Page text in the chosen language. Every text exists in every language; a test checks that.
+const SITE = "https://samsonchen.github.io/ai-live-interpreter/"; // in English, and in Traditional Chinese under zh-tw/
 let texts = {};
 
 export async function load(language) {
@@ -8,6 +9,7 @@ export async function load(language) {
   document.documentElement.lang = language;
   document.title = texts.title;
   for (const element of document.querySelectorAll("[data-t]")) element.textContent = texts[element.dataset.t];
+  for (const link of document.querySelectorAll(".credit a")) link.href = SITE + (language === "zh-TW" ? "zh-tw/" : "");
 }
 
 export function t(key, values = {}) {

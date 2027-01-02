@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick start: AI Live Interpreter</title>
+<meta name="description" content="Download, write in two keys, start a session, and show the QR code: how to run AI Live Interpreter on a Mac or a Windows PC.">
+<link rel="alternate" hreflang="en" href="https://samsonchen.github.io/ai-live-interpreter/quick-start.html">
+<link rel="alternate" hreflang="zh-Hant-TW" href="https://samsonchen.github.io/ai-live-interpreter/zh-tw/quick-start.html">
+<link rel="stylesheet" href="style.css">
+<script src="menu.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">AI Live Interpreter</a>
+    <nav id="site-nav">
+      <a href="./">Overview</a>
+      <a href="#steps">Steps</a>
+      <a href="#table">At the table</a>
+      <a href="#join">How phones join</a>
+      <a href="#help">Help</a>
+    </nav>
+    <button class="menu-btn" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Menu"><span></span><span></span><span></span></button>
+    <a class="lang" href="zh-tw/quick-start.html" hreflang="zh-Hant-TW" lang="zh-Hant-TW">中文</a>
+  </div>
+</header>
+
+<main class="wrap">
+<div class="hero">
+    <h1>Quick start</h1>
+    <p class="lead">From the download to the first conversation, on a Mac or a Windows PC, without a terminal.</p>
+  </div>
+
+  <section id="need">
+    <h2>What you need</h2>
+    <ul>
+      <li>A Mac or a Windows PC with an internet connection.</li>
+      <li>An <a href="https://elevenlabs.io/app/settings/api-keys">ElevenLabs API key</a> for speech recognition and a <a href="https://platform.claude.com/settings/keys">Claude API key</a> for translation. Both services cost money while people talk (<a href="./#cost">about how much</a>). A part that runs on your own server needs no such key.</li>
+      <li>A phone for each person.</li>
+    </ul>
+  </section>
+
+  <section id="steps">
+    <h2>Steps</h2>
+    <ol class="steps">
+      <li><b>Download.</b> On the <a href="https://github.com/samsonchen/ai-live-interpreter/releases">Releases page</a>, take the newest zip for your computer: <code>…-mac.zip</code> or <code>…-windows.zip</code>. Unzip it.</li>
+      <li><b>Start it.</b>
+        <ul>
+          <li><b>Mac:</b> double-click <b>AI Live Interpreter</b>, and choose <b>Open</b> if macOS asks.</li>
+          <li><b>Windows:</b> double-click <b>Start AI Live Interpreter.bat</b>. If Windows says that it protected your PC, choose <b>More info</b>, then <b>Run anyway</b>.</li>
+        </ul>
+        The first start installs what it needs and takes a few minutes. Then the console opens in your browser. Keep the other window open.</li>
+      <li><b>Write in your keys.</b> Choose <b>Settings</b>, paste each key, and choose <b>Save and test</b>.
+        <img class="shot" src="img/en/console-settings.png" width="2080" height="1480" alt="Settings: ElevenLabs is chosen for speech recognition and Claude for translation, each with a key and a Save and test button."></li>
+      <li><b>Start a session.</b> Choose <b>Session</b>. If it asks for cloudflared, choose <b>Download cloudflared</b>. Then choose <b>Start session</b>. On Windows, if a firewall window appears, choose <b>Allow</b>.
+        <img class="shot" src="img/en/console-running.png" width="2080" height="1120" alt="A running session: the Open host page button and the link for phones."></li>
+      <li><b>Show the QR code.</b> Wait until the link for phones is ready, then choose <b>Open host page</b>.
+        <img class="shot" src="img/en/host.png" width="2400" height="1600" alt="The host page with the QR code and the people who joined."></li>
+      <li><b>Join and talk.</b> People scan the code, choose their language, write their name, and allow the microphone.</li>
+      <li><b>Finish.</b> Choose <b>Stop session</b>, then close the other window.</li>
+    </ol>
+  </section>
+
+  <section id="table">
+    <h2>At the table</h2>
+    <ul>
+      <li>Lay each phone in front of its owner. The closer the microphone, the better the text.</li>
+      <li>Mute a phone that nobody is using. Background noise costs money too, and can bring up words that nobody said.</li>
+      <li>If one phone keeps hearing the neighbor, mute it while its owner is listening, or use earphones with a microphone.</li>
+      <li>Names, numbers and dates can be wrong. Ask again when it matters.</li>
+    </ul>
+  </section>
+
+  <section id="join">
+    <h2>How phones join</h2>
+    <p>You choose this in <b>Settings</b>.</p>
+    <div class="tablewrap"><table>
+      <tr><th>Temporary address</th><td>Works on any network, without an account. The address is new each time, and Cloudflare promises nothing about it. For trying out.</td></tr>
+      <tr><th>My own address</th><td>For regular use. Always the same address, and phones come back by themselves after an interruption. Needs a domain on Cloudflare.</td></tr>
+      <tr><th>Same network only</th><td>Needs no tunnel, but each phone's browser shows a warning first, and some public networks don't let devices reach each other.</td></tr>
+    </table></div>
+
+    <h3 id="own-address">Set up your own address</h3>
+    <p>You need a domain whose DNS is on Cloudflare; a free account is enough. This part needs a terminal, once, with <a href="https://developers.cloudflare.com/tunnel/downloads/">cloudflared installed</a>. Use your own names:</p>
+    <pre><code>cloudflared tunnel login
+cloudflared tunnel create my-tunnel
+cloudflared tunnel route dns my-tunnel talk.example.com</code></pre>
+    <p>The second command prints the tunnel's ID and the path of its credentials file. Then write a file <code>my-tunnel.yml</code> in the <code>.cloudflared</code> folder of your user folder. Any name works except <code>config.yml</code> and <code>config.yaml</code>.</p>
+    <pre><code>tunnel: &lt;the tunnel's ID&gt;
+credentials-file: &lt;the path of the credentials file&gt;
+ingress:
+  - hostname: talk.example.com
+    service: http://127.0.0.1:8000
+  - service: http_status:404</code></pre>
+    <p>In the console, open <b>Settings</b>, choose <b>My own address</b>, then <b>Choose file…</b>, and take this file.</p>
+    <img class="shot" src="img/en/console-tunnel.png" width="2080" height="1480" alt="Settings, How phones join: My own address is chosen, with the buttons Choose file and Import zip.">
+
+    <h3 id="zip">Use it on another computer</h3>
+    <p>Put the two files, <code>my-tunnel.yml</code> and <code>&lt;the tunnel's ID&gt;.json</code>, into one zip. On the other computer, choose <b>Import zip…</b>. The console puts them where they belong, and asks before it replaces a different file.</p>
+    <p>Keep the zip and the <code>.json</code> file secret: whoever has them can use your address. Use the tunnel on one computer at a time.</p>
+  </section>
+
+  <section id="help">
+    <h2>If something doesn't work</h2>
+    <ul>
+      <li>The page says what is wrong and what to do next.</li>
+      <li><b>A phone has no microphone.</b> Allow the microphone for this page in the browser's settings, then reload the page. Without it, the person can still read.</li>
+      <li><b>Phones on the same network can't open the link (Windows).</b> The firewall blocks Python on this network. Use the temporary address, or allow Python in <b>Windows Security &gt; Firewall &amp; network protection &gt; Allow an app through firewall</b>.</li>
+      <li><b>It stops unexpectedly.</b> Choose <b>Settings &gt; Open data folder</b>, then <code>logs</code>. <code>core.log</code> says why. It contains no keys, names or spoken words.</li>
+      <li>Still stuck? <a href="https://github.com/samsonchen/ai-live-interpreter/issues">Report the problem</a>.</li>
+    </ul>
+  </section>
+
+  <section id="update">
+    <h2>Update</h2>
+    <p>Close the console, download the newest zip, and start from there. Your settings and keys stay: they are kept in your user folder, not in the folder that you unzipped.</p>
+  </section>
+</main>
+
+<footer><div class="wrap">AI Live Interpreter by Samson Chen · MIT License · <a href="https://github.com/samsonchen/ai-live-interpreter">Source</a> · <a href="https://github.com/samsonchen/ai-live-interpreter/issues">Report a problem</a> · From the same author: <a href="https://samsonchen.github.io/simple-ars/">simple-ars</a>, live polls for talks</div></footer>
+</body>
+</html>

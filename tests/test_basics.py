@@ -104,4 +104,4 @@ def test_page_text_is_used():
         keys = json.loads((static / "i18n" / file).read_text(encoding="utf-8")).keys()
         assert set(re.findall(r'data-t="(\w+)"', code)) | set(re.findall(r'\bt\("(\w+)"', code)) <= keys
         assert not [k for k in keys if not re.search(rf'"{k}"', code)]
-        assert not re.search(r"innerHTML|insertAdjacentHTML|document\.write|\bconfirm\(|https?://", code)
+        assert not re.search(r"innerHTML|insertAdjacentHTML|document\.write|\bconfirm\(|https?://(?!samsonchen\.github\.io/ai-live-interpreter/)", code)  # only our website
