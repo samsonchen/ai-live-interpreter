@@ -23,7 +23,7 @@ from . import __version__, protocol, tunnel
 from .config import Config
 from .languages import LANGUAGES
 from .pipeline import Pipeline
-from .room import Person, Room, RoomFull, Segment
+from .room import Person, Room, RoomFull, Segment, clean_name
 from .stt.base import Recognizer
 from .translate.base import Translator
 
@@ -206,6 +206,8 @@ class Hub:
                 old.end()
             self.pipeline.set_lang(person, hello["lang"])
         else:
+            if not clean_name(hello.get("name", "")):
+                raise protocol.BadMessage("name_missing")
             before = set(self.room.people)
             person = self.room.join(hello.get("name", ""), hello["lang"], time.monotonic())
             for id_ in before - set(self.room.people):

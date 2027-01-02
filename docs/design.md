@@ -125,8 +125,8 @@ recorded event sequences.
 
 ### Joiner's phone
 
-1. **Join page:** choose a language (each shown in its own name), optionally a display name (default "Guest 1", "Guest
-   2", …) **(call)**, then tap **Join**. That tap is needed anyway: browsers allow the microphone only after the person
+1. **Join page:** choose a language (each shown in its own name), enter a name (required, decision D20; the phone
+   remembers it), then tap **Join**. That tap is needed anyway: browsers allow the microphone only after the person
    agrees.
 2. **Session page:**
 

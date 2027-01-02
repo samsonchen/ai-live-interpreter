@@ -1,10 +1,10 @@
 {
   "title": "Teks langsung",
   "choose_language": "Bahasa Anda",
-  "your_name": "Nama Anda (opsional)",
+  "your_name": "Nama Anda",
+  "name_missing": "Masukkan nama Anda agar yang lain tahu siapa yang berbicara.",
   "privacy": "Ucapan Anda dikirim ke layanan yang dipilih tuan rumah: {stt} untuk pengenalan suara dan {translator} untuk terjemahan.",
   "join": "Gabung",
-  "guest": "Tamu {n}",
   "you": "Anda",
   "connected": "Terhubung",
   "reconnecting": "Menghubungkan kembali…",

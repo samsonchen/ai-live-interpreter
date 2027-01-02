@@ -101,7 +101,7 @@ def test_host_page_and_phones():
         hub.tunnel_changed(tunnel.READY, URL)
         assert hub.host_welcome()["reach"] == "public" and hub.host_welcome()["join_url"].startswith(URL + "/j/")
         with client.websocket_connect("/ws", headers=there) as ws:
-            ws.send_json({"type": "hello", "protocol": 1, "room_token": hub.config.room_token, "lang": "en"})
+            ws.send_json({"type": "hello", "protocol": 1, "room_token": hub.config.room_token, "lang": "en", "name": "Ann"})
             assert ws.receive_json()["type"] == "welcome"
         assert client.get("/host", headers=there).status_code == 404
         with client.websocket_connect("/api/ws-echo", headers=there) as ws:

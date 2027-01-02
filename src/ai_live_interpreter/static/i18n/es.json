@@ -1,10 +1,10 @@
 {
   "title": "Subtítulos en directo",
   "choose_language": "Tu idioma",
-  "your_name": "Tu nombre (opcional)",
+  "your_name": "Tu nombre",
+  "name_missing": "Escribe tu nombre para que los demás sepan quién habla.",
   "privacy": "Lo que dices se envía a los servicios que eligió el anfitrión: {stt} para reconocer la voz y {translator} para traducir.",
   "join": "Unirse",
-  "guest": "Invitado {n}",
   "you": "Tú",
   "connected": "Conectado",
   "reconnecting": "Reconectando…",

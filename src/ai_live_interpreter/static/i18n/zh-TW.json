@@ -1,10 +1,10 @@
 {
   "title": "即時字幕",
   "choose_language": "您的語言",
-  "your_name": "您的名字（可不填）",
+  "your_name": "您的名字",
+  "name_missing": "請輸入您的名字，讓其他人知道是誰在說話。",
   "privacy": "您說的話會傳送到主持人選擇的服務：{stt}（語音辨識）和 {translator}（翻譯）。",
   "join": "加入",
-  "guest": "訪客 {n}",
   "you": "您",
   "connected": "已連線",
   "reconnecting": "重新連線中…",

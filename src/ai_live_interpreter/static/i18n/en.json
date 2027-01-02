@@ -1,10 +1,10 @@
 {
   "title": "Live captions",
   "choose_language": "Your language",
-  "your_name": "Your name (optional)",
+  "your_name": "Your name",
+  "name_missing": "Please enter your name, so that the others know who is speaking.",
   "privacy": "What you say is sent to the services the host chose: {stt} for speech recognition and {translator} for translation.",
   "join": "Join",
-  "guest": "Guest {n}",
   "you": "You",
   "connected": "Connected",
   "reconnecting": "Reconnecting…",

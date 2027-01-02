@@ -1,10 +1,10 @@
 {
   "title": "Phụ đề trực tiếp",
   "choose_language": "Ngôn ngữ của bạn",
-  "your_name": "Tên của bạn (không bắt buộc)",
+  "your_name": "Tên của bạn",
+  "name_missing": "Hãy nhập tên của bạn để mọi người biết ai đang nói.",
   "privacy": "Lời bạn nói được gửi đến các dịch vụ do người tổ chức chọn: {stt} để nhận dạng giọng nói và {translator} để dịch.",
   "join": "Tham gia",
-  "guest": "Khách {n}",
   "you": "Bạn",
   "connected": "Đã kết nối",
   "reconnecting": "Đang kết nối lại…",

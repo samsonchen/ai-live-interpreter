@@ -29,7 +29,7 @@ class Phone:
     def __init__(self, client, hub, language, **more):
         self.context = client.websocket_connect("/ws", headers=LOCAL)
         self.ws = self.context.__enter__()
-        self.ws.send_json({"type": "hello", "protocol": 1, "room_token": hub.config.room_token, "lang": language, **more})
+        self.ws.send_json({"type": "hello", "protocol": 1, "room_token": hub.config.room_token, "lang": language, "name": "Ann", **more})
         self.first = self.ws.receive_json()
 
     def send(self, **message):
@@ -137,7 +137,7 @@ def test_sound_from_a_muted_phone_is_dropped(client, hub):
 
 
 @pytest.mark.parametrize("first, code", [
-    ({"room_token": "wrong"}, "bad_room"), ({"protocol": 2}, "no_hello"), ({"lang": "xx"}, "bad_field"), ({"type": "ping", "t": 1}, "no_hello"),
+    ({"room_token": "wrong"}, "bad_room"), ({"protocol": 2}, "no_hello"), ({"lang": "xx"}, "bad_field"), ({"name": ""}, "name_missing"), ({"name": " \u200b "}, "name_missing"), ({"type": "ping", "t": 1}, "no_hello"),
 ])
 def test_bad_hello(client, hub, first, code):
     phone = Phone(client, hub, "en", **first)
@@ -166,7 +166,7 @@ def test_on_the_local_network(hub):
     with TestClient(create_app(hub), base_url="https://192.168.7.5:8000", client=("192.168.7.9", 50000)) as client:
         assert client.get(f"/j/{hub.config.room_token}").status_code == 200
         with client.websocket_connect("/ws", headers=there) as ws:
-            ws.send_json({"type": "hello", "protocol": 1, "room_token": hub.config.room_token, "lang": "en"})
+            ws.send_json({"type": "hello", "protocol": 1, "room_token": hub.config.room_token, "lang": "en", "name": "Ann"})
             assert ws.receive_json()["type"] == "welcome"
         for headers in (there, LOCAL):  # the host page is not for others, even if they claim to be local
             assert client.get("/host", headers=headers).status_code == 404

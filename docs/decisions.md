@@ -25,6 +25,7 @@ Don't reopen a settled decision without asking Samson. Add new ones at the end w
 | D17 | The release script uses `claude -p` to summarize the commits into the changelog | One readable entry for each change, instead of many fragments about the same thing. D2 is only about live translation. |
 | D18 | Start with ElevenLabs (cloud) and Qwen3-ASR (local), and measure both in M0. Not OpenAI. | Measure before choosing by price. List prices an hour: Soniox $0.12, ElevenLabs $0.22, OpenAI's live model $1.02. Soniox is the next to try. If languages ever block a cheaper choice, starting with Chinese, English and Japanese is acceptable. |
 | D19 | Local recognition repeats ordinary transcription calls on the sentence so far, instead of using vLLM's realtime WebSocket. Proposed by Claude; measured on 2027-01-01 (m0-results.md). | For Qwen3-ASR, that WebSocket waits for 5 seconds of audio before giving any text (design.md §7.3). With repeated calls, the first text came after about 0.6 s. |
+| D20 | Everybody gives a name before joining; no "Guest 1" | The session looks like a conversation, and that needs to show who is speaking. |
 
 ## Open
 

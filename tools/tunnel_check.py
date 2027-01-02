@@ -49,6 +49,7 @@ try:
             phone = context.new_page()
             phone.goto(join_url)
             assert phone.evaluate("isSecureContext")
+            phone.fill("#name", "Test")
             phone.click("#join")
             phones.append(phone)
         expect(phones[1].locator("article.committed:not(.mine) p").first).to_contain_text("[zh-TW→en]", timeout=15000)

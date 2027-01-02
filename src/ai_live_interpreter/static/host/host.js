@@ -60,7 +60,7 @@ function stop(key) {
 function row(person) {
   const li = document.createElement("li");
   const who = li.appendChild(document.createElement("div"));
-  who.appendChild(document.createElement("strong")).textContent = person.name || t("guest", { n: person.number });
+  who.appendChild(document.createElement("strong")).textContent = person.name;
   const lang = who.appendChild(document.createElement("div"));
   lang.className = "small";
   lang.textContent = session.languages[person.lang];

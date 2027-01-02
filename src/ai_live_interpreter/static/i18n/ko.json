@@ -1,10 +1,10 @@
 {
   "title": "실시간 자막",
   "choose_language": "사용 언어",
-  "your_name": "이름(선택 사항)",
+  "your_name": "이름",
+  "name_missing": "누가 말하는지 알 수 있도록 이름을 입력해 주세요.",
   "privacy": "말한 내용은 진행자가 선택한 서비스로 전송됩니다. 음성 인식: {stt}, 번역: {translator}.",
   "join": "참여하기",
-  "guest": "게스트 {n}",
   "you": "나",
   "connected": "연결됨",
   "reconnecting": "다시 연결하는 중…",

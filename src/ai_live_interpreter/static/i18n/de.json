@@ -1,10 +1,10 @@
 {
   "title": "Live-Untertitel",
   "choose_language": "Deine Sprache",
-  "your_name": "Dein Name (freiwillig)",
+  "your_name": "Dein Name",
+  "name_missing": "Bitte gib deinen Namen ein, damit die anderen wissen, wer spricht.",
   "privacy": "Was du sagst, geht an die Dienste, die der Gastgeber gewählt hat: {stt} für die Spracherkennung und {translator} für die Übersetzung.",
   "join": "Teilnehmen",
-  "guest": "Gast {n}",
   "you": "Du",
   "connected": "Verbunden",
   "reconnecting": "Verbindung wird wiederhergestellt…",

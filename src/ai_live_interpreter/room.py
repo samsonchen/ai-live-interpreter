@@ -28,7 +28,7 @@ class RoomFull(Exception):
 class Person:
     id: str
     number: int
-    name: str  # empty: shown as "Guest <number>" in each reader's language
+    name: str
     lang: str
     resume_token: str = field(repr=False)
     muted: bool = True  # until the phone says that its microphone is on

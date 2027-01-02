@@ -47,7 +47,7 @@ export class Captions {
   }
 
   #label(line) {
-    line.name.textContent = line.who.name || t("guest", { n: line.who.number });
+    line.name.textContent = line.who.name;
     line.note.hidden = !line.untranslated;
     line.note.textContent = t("untranslated");
   }

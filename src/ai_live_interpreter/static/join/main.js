@@ -49,14 +49,24 @@ async function setLanguage(code) {
   languageButtons($("languages"), setLanguage);
   $("privacy").textContent = t("privacy", { stt: state.info.stt, translator: state.info.translator });
   captions.relabel();
+  if (!$("name-missing").hidden) nameMissing(true);
   draw();
 }
+
+function nameMissing(missing) {
+  $("name-missing").hidden = !missing;
+  $("name-missing").textContent = missing ? t("name_missing") : ""; // filled in late, so that screen readers say it
+  $("name").setAttribute("aria-invalid", missing);
+}
+$("name").addEventListener("input", () => nameMissing(false));
 
 $("form").addEventListener("submit", async (event) => {
   event.preventDefault();
   if ($("join").disabled) return;
+  state.name = $("name").value.replace(/[\p{C}\s]+/gu, " ").trim();
+  nameMissing(!state.name);
+  if (!state.name) return $("name").focus();
   $("join").disabled = true;
-  state.name = $("name").value.trim();
   remember("name", state.name);
   awake.start(); // don't wait for this one: some browsers never answer
   await microphone.start().catch(() => {}); // the permission question; whatever the answer, the person can read

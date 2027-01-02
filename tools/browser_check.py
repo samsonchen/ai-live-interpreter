@@ -43,10 +43,14 @@ try:
         assert "key=" not in host.url
 
         mei, ann = page("zh-TW"), page("en-US")
-        for phone, name in ((mei, "Mei"), (ann, "")):
+        for phone, name in ((mei, "Mei"), (ann, "Ann")):
             phone.goto(join_url)
+            phone.click("#join")
+            expect(phone.locator("#name-missing")).to_be_visible()  # nobody joins without a name
+            shot(phone, f"no-name-{name}")
             phone.fill("#name", name)
-            shot(phone, f"join-{name or 'guest'}")
+            expect(phone.locator("#name-missing")).to_be_hidden()
+            shot(phone, f"join-{name}")
             phone.click("#join")
         expect(ann.locator("article.committed:not(.mine) p").first).to_contain_text("[zh-TW→en]", timeout=10000)
         expect(ann.locator("article:not(.mine) h3").first).to_have_text("Mei")
@@ -55,7 +59,7 @@ try:
         expect(mine).to_have_text("我們明天三點開會。")
         box, theirs = mine.bounding_box(), mei.locator("article:not(.mine) p").first.bounding_box()
         assert box["x"] + box["width"] > 360 and theirs["x"] < 30, (box, theirs)  # a conversation: own words on the right
-        expect(mei.locator("article:not(.mine) h3").first).to_contain_text("訪客 2")
+        expect(mei.locator("article:not(.mine) h3").first).to_contain_text("Ann")
         print("ok  two people read each other")
         expect(host.locator("#people li")).to_have_count(2)
         shot(mei, "session-zh"), shot(ann, "session-en"), shot(host, "host")
@@ -107,6 +111,7 @@ try:
         quiet = page("ja")
         quiet.add_init_script("fakeMics.refuse = true")
         quiet.goto(join_url)
+        quiet.fill("#name", "quiet")
         quiet.click("#join")
         expect(quiet.locator("#mute-state")).to_have_text("マイクはオフです")
         expect(quiet.locator("article p").first).to_be_visible()
@@ -117,12 +122,14 @@ try:
         storage = page("ko")
         storage.add_init_script("for (const s of ['localStorage', 'sessionStorage']) Object.defineProperty(window, s, { get() { throw new Error('blocked'); } });")
         storage.goto(join_url)
+        storage.fill("#name", "storage")
         storage.click("#join")
         expect(storage.locator("#mute-state")).to_contain_text("마이크 켜짐")
         print("ok  works with storage blocked")
 
         small = page("vi", 320, 568)
         small.goto(join_url)
+        small.fill("#name", "small")
         small.click("#join")
         expect(small.locator("#mute-state")).to_contain_text("Micrô")
         assert small.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -143,6 +150,7 @@ try:
                 assert "ERR_CERT_AUTHORITY_INVALID" in str(error), error
             other = page("ja", ignore_https_errors=True)  # like choosing to continue
             other.goto(network_url)
+            other.fill("#name", "other")
             other.click("#join")
             expect(other.locator("#mute-state")).to_contain_text("マイクはオンです")
             expect(other.locator("#own")).to_contain_text("あなた：", timeout=10000)
