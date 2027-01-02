@@ -19,7 +19,8 @@ from fastapi import FastAPI
 
 from . import __version__
 from .certificate import server_context
-from .config import Config, load_env_file
+from .config import PREFIX, Config, load_env_file
+from .local_server import LocalProblem, find_model
 from .network import listen, private_address
 from .protocol import MAX_MESSAGE
 from .server import Hub, create_app
@@ -40,8 +41,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     reach.add_argument("--cloudflare-tunnel-config", metavar="FILE",
                        help="also run your Cloudflare named tunnel, with its fixed address, from its config file, "
                             "e.g. ~/.cloudflared/my-tunnel.yml")
-    parser.add_argument("--stt", choices=["elevenlabs", "fake"], default="elevenlabs", help="speech recognition; fake plays a script")
-    parser.add_argument("--translator", choices=["anthropic", "fake"], default="anthropic", help="fake only marks the text")
+    parser.add_argument("--stt", choices=["elevenlabs", "local", "fake"], default="elevenlabs",
+                        help="speech recognition; local: your own server, set in .env; fake plays a script")
+    parser.add_argument("--translator", choices=["anthropic", "local", "fake"], default="anthropic",
+                        help="local: your own server, set in .env; fake only marks the text")
     parser.add_argument("--data-dir", help="write times and error codes of every step to a new folder here; never what was said")
     parser.add_argument("--ui-language", choices=["en", "zh-TW"], default="en", help="language of the host page")
     parser.add_argument("--no-browser", action="store_true", help="don't open the host page")
@@ -54,6 +57,10 @@ def make_recognizer(config: Config) -> Recognizer:
         from .stt.elevenlabs import ElevenLabs
 
         return ElevenLabs(config.stt_key)
+    if config.stt == "local":
+        from .stt.local import LocalRecognizer
+
+        return LocalRecognizer(config.local_stt.url, config.local_stt.key, config.local_stt.model)
     from .stt.fake import FakeRecognizer
 
     return FakeRecognizer()
@@ -64,9 +71,21 @@ def make_translator(config: Config) -> Translator:
         from .translate.anthropic import Claude
 
         return Claude(config.anthropic_key, config.translate_model)
+    if config.translator == "local":
+        from .translate.local import LocalTranslator
+
+        return LocalTranslator(config.local_llm.url, config.local_llm.key, config.local_llm.model)
     from .translate.fake import FakeTranslator
 
     return FakeTranslator()
+
+
+async def check_local_servers(config: Config) -> None:
+    for chosen, what, server, name in ((config.stt, "speech recognition", config.local_stt, "LOCAL_STT"),
+                                       (config.translator, "translation", config.local_llm, "LOCAL_LLM")):
+        if chosen == "local":
+            server.model = await find_model(what, server.url, server.key, server.model, PREFIX + name)
+            print(f"Local {what}: {server.model}", flush=True)
 
 
 def make_server(app: FastAPI, tls: ssl.SSLContext | None = None) -> uvicorn.Server:
@@ -147,7 +166,8 @@ def main(argv: list[str] | None = None) -> None:
             config.fixed_url = read_config(tunnel_file, config.port)
         if tunnel_file or args.tunnel == "quick":
             cloudflared = find_cloudflared(quick=not tunnel_file)
-    except TunnelProblem as problem:
+        asyncio.run(check_local_servers(config))
+    except (TunnelProblem, LocalProblem) as problem:
         print(problem, file=sys.stderr)
         sys.exit(SETUP_PROBLEM)
     config.address = private_address()

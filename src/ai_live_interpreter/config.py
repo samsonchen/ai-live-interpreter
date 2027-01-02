@@ -34,6 +34,15 @@ def load_env_file(path: str | Path = ".env", environ: MutableMapping[str, str] |
 
 
 @dataclass
+class LocalServer:
+    """A server of the host's own. Most need no key."""
+
+    url: str = ""
+    model: str = ""  # empty: the only one that the server has
+    key: str = field(default="", repr=False)
+
+
+@dataclass
 class Config:
     port: int = 8000
     fixed_url: str = ""  # the public address of the host's own tunnel
@@ -45,6 +54,8 @@ class Config:
     max_open_mics: int = 6
     stt_key: str = field(default="", repr=False)
     anthropic_key: str = field(default="", repr=False)
+    local_stt: LocalServer = field(default_factory=LocalServer)
+    local_llm: LocalServer = field(default_factory=LocalServer)
     host_key: str = field(default_factory=lambda: secrets.token_urlsafe(16), repr=False)
     room_token: str = field(default_factory=lambda: secrets.token_urlsafe(16), repr=False)
 
@@ -55,6 +66,8 @@ class Config:
         self.stt_key = get("ELEVENLABS_STT_API_KEY", "ELEVENLABS_API_KEY")
         self.anthropic_key = get("ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY")
         self.translate_model = get("TRANSLATE_MODEL") or self.translate_model
+        self.local_stt = LocalServer(get("LOCAL_STT_BASE_URL"), get("LOCAL_STT_MODEL"), get("LOCAL_STT_API_KEY"))
+        self.local_llm = LocalServer(get("LOCAL_LLM_BASE_URL"), get("LOCAL_LLM_MODEL"), get("LOCAL_LLM_API_KEY"))
         self.host_key = get("HOST_KEY") or self.host_key
         return self
 
@@ -65,4 +78,8 @@ class Config:
             missing.append(PREFIX + "ELEVENLABS_STT_API_KEY")
         if self.translator == "anthropic" and not self.anthropic_key:
             missing.append(PREFIX + "ANTHROPIC_API_KEY")
+        if self.stt == "local" and not self.local_stt.url:
+            missing.append(PREFIX + "LOCAL_STT_BASE_URL")
+        if self.translator == "local" and not self.local_llm.url:
+            missing.append(PREFIX + "LOCAL_LLM_BASE_URL")
         return missing

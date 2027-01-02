@@ -21,6 +21,13 @@ Start with `--tunnel quick`, or without it on the same network.
 - [ ] One table (G3): phones 50 cm to 1 m apart, microphones on. Take turns, then talk at the same time; then two phones
   with the same language. Does anything appear twice, and is anything lost?
 
+## Local models
+
+- [ ] Try `--stt local` and `--translator local` on a real server: delay, noise without words (does it invent text?), and what
+  it writes when somebody speaks another language than the phone's.
+- [ ] Ollama for translation.
+- [ ] A setup guide for local translation, and a tested value of `max_open_mics` for local recognition.
+
 ## To settle by measuring
 
 - [ ] Sentence ends: 0.6 s of quiet and 8 dB over the noise, with real phones, distances and background noise. On the 150

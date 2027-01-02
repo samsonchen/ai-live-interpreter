@@ -409,7 +409,7 @@ Interface (`translate/base.py`): `translate(text, source, target, context, final
 | Provider | Setting | Notes |
 |---|---|---|
 | Claude API | default model `claude-haiku-5-5`, streaming, lowest effort | Omit `temperature`, `top_p` and `top_k`; Haiku 5.5 doesn't accept them. It thinks adaptively by default; send `thinking: {"type": "disabled"}`. Captions need no reasoning ([results](m0-results.md)). |
-| Local model API | base URL, model, optional key | Any OpenAI-compatible `/v1/chat/completions` with streaming, such as vLLM or Ollama. Test with one of each. |
+| Local model API | base URL, model, optional key | Any OpenAI-compatible `/v1/chat/completions` with streaming, such as vLLM or Ollama. Test with one of each. Sends `chat_template_kwargs: {"enable_thinking": false}`, and leaves it out if the server refuses it. |
 
 `claude -p` is not used: it is too slow for live captions.
 
@@ -579,7 +579,8 @@ AI_INTERPRETER_HOST_KEY=               # empty: random on every start
   from the real environment are used. Only `AI_INTERPRETER_*` lines are read from the file.
 - **Local servers:** the speech and translation servers each have their own key setting, in `.env` and in Console. A key
   that is set is always sent as `Authorization: Bearer …`, even if the server doesn't ask for one. Without a key, no such
-  header is sent, and that is not an error.
+  header is sent, and that is not an error. Without a model, Core takes the only one that the server has. Core checks both
+  servers (address, key, model) before the session and doesn't start if one can't be used.
 - Keys are never on a command line, in `settings.json`, in logs, in status lines, or sent to a phone. Provider errors
   are turned into our own codes before they are logged or shown.
 - `.env` is already in `.gitignore`. A test checks that it stays ignored, and that `.env.example` has no values.

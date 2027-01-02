@@ -4,8 +4,7 @@
 
 這份說明會把一台有 NVIDIA 顯示卡的電腦變成語音辨識伺服器。之後語音就在自己的電腦上辨識，不需要雲端辨識服務，也沒有按小時計算的費用。
 
-> **目前狀態：** 步驟 2 到 5 已經在執行 Linux 的 NVIDIA DGX Spark 上測試過。Windows、獨立顯示卡和步驟 6 還沒有測試。ai-live-interpreter
-> 本身也還沒完成，所以步驟 7 要等之後才用得到。
+> **目前狀態：** 步驟 2 到 5 已經在執行 Linux 的 NVIDIA DGX Spark 上測試過。Windows、獨立顯示卡和步驟 6 還沒有測試。
 
 ## 需要準備什麼
 
@@ -193,7 +192,8 @@ AI_INTERPRETER_LOCAL_STT_API_KEY=
 
 最後一行的值，請在伺服器那台電腦上用編輯器開啟 `server.env`，複製 `VLLM_API_KEY=` 後面的內容。Git 會忽略 `.env`，所以金鑰不會被公開。
 
-然後用 `--stt local` 啟動 ai-live-interpreter。
+然後用 `--stt local` 啟動 ai-live-interpreter，翻譯仍由 Claude 負責。如果翻譯也要用自己的伺服器，請看
+[Your own models](../README.md#your-own-models)（英文）。
 
 ## 遇到問題時
 

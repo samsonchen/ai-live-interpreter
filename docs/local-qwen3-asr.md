@@ -6,7 +6,7 @@ This guide turns a computer with an NVIDIA GPU into a speech recognition server.
 computer, with no cloud recognition service and no cost per hour.
 
 > **Status:** steps 2 to 5 were tested on an NVIDIA DGX Spark with Linux. Windows, separate GPU cards and step 6 have not been
-> tested. ai-live-interpreter itself is not built yet, so step 7 is for later.
+> tested.
 
 ## What you need
 
@@ -206,7 +206,8 @@ AI_INTERPRETER_LOCAL_STT_API_KEY=
 For the last line, open `server.env` in an editor on the GPU computer and copy the part after `VLLM_API_KEY=`. Git
 ignores `.env`, so the key is not published.
 
-Then start ai-live-interpreter with `--stt local`.
+Then start ai-live-interpreter with `--stt local`. Claude still translates. To translate on your own server too, see
+[Your own models](../README.md#your-own-models).
 
 ## When something goes wrong
 

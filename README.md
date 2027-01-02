@@ -63,6 +63,30 @@ The program starts and stops the tunnel. If the tunnel breaks, phones come back 
 every start, so people scan the QR code each time. Use the tunnel on one computer at a time, and keep the `.json` file secret:
 whoever has it can use your address.
 
+## Your own models
+
+Speech recognition and translation can each run on your own server instead of in the cloud. Any server with the
+OpenAI-compatible interface works, such as vLLM: `/v1/audio/transcriptions` for speech, `/v1/chat/completions` for translation.
+
+Write the addresses into `.env`:
+
+```
+AI_INTERPRETER_LOCAL_STT_BASE_URL=http://192.168.1.20:8001/v1
+AI_INTERPRETER_LOCAL_LLM_BASE_URL=http://192.168.1.20:8002/v1
+```
+
+Then choose which part is local:
+
+```bash
+uv run ai-live-interpreter --stt local --translator local   # both
+uv run ai-live-interpreter --stt local                      # only speech recognition; Claude translates
+uv run ai-live-interpreter --translator local               # only translation; ElevenLabs recognizes speech
+```
+
+If a server has several models, add `AI_INTERPRETER_LOCAL_STT_MODEL` or `AI_INTERPRETER_LOCAL_LLM_MODEL`. If it needs a key, add
+`AI_INTERPRETER_LOCAL_STT_API_KEY` or `AI_INTERPRETER_LOCAL_LLM_API_KEY`. The program checks both servers at the start and says
+what is wrong. The connection to them isn't encrypted unless the address starts with `https://`, so use a network you trust.
+
 ## What it costs
 
 About $0.40 to $0.70 for an hour of speech with three languages, paid to ElevenLabs and Anthropic. Each further language adds
@@ -74,13 +98,13 @@ mute a phone that nobody is using. This is an estimate from short tests, so chec
 Connections from phones are encrypted. With `--tunnel quick` they pass through Cloudflare. Without it, the phone can't check that it really talks to your computer. So use a network
 you trust.
 
-What people say is sent to ElevenLabs and Anthropic. The program never saves sound, and keeps text only in memory until it
+What people say is sent to ElevenLabs and Anthropic, or to your own servers if you choose them. The program never saves sound, and keeps text only in memory until it
 stops.
 
 ## More
 
+- [Setting up local speech recognition with Qwen3-ASR](docs/local-qwen3-asr.md)
+  ([繁體中文](docs/local-qwen3-asr.zh-TW.md))
 - [Design](docs/design.md), [decisions](docs/decisions.md) and [plan](docs/plan.md)
 - [Measurements](docs/m0-results.md)
-- [Setting up local speech recognition with Qwen3-ASR](docs/local-qwen3-asr.md)
-  ([繁體中文](docs/local-qwen3-asr.zh-TW.md)); the program can't use it yet
 - The word table that tells similar languages apart is made from the sentences of [Tatoeba](https://tatoeba.org) (CC BY 2.0)
