@@ -1,6 +1,6 @@
 [project]
 name = "ai-live-interpreter"
-version = "0.1.0"
+version = "1.0.0"
 description = "Live captions between languages: people join by QR code on their phones, talk, and read each other"
 readme = "README.md"
 license = "MIT"
