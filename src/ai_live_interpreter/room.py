@@ -69,11 +69,16 @@ class Segment:
     lines: dict[str, Line] = field(default_factory=dict)
     event: int = 0
     hidden: bool = False  # while it may be somebody else's speech, overheard
+    foreign: bool = False  # not in the phone's language: nobody knows who said it, and the owner needs a translation, too
 
 
 def clean_name(name: str) -> str:
     visible = "".join(c if unicodedata.category(c)[0] != "C" else " " for c in name)
     return " ".join(visible.split())[:30]
+
+
+def _letters(text: str) -> str:
+    return "".join(c for c in text.casefold() if c.isalnum())
 
 
 class Room:
@@ -187,7 +192,8 @@ class Room:
     def targets(self, segment: Segment, now: float) -> set[str]:
         """The languages that the segment must be translated into."""
         present = (p for p in self.people.values() if p.away_since is None or now - p.away_since < AWAY_TARGET)
-        return {p.reads(segment) for p in present} - {segment.lang}
+        languages = {p.reads(segment) for p in present}
+        return languages if segment.foreign else languages - {segment.lang}
 
     def context(self, before: Segment) -> list[Segment]:
         done = [s for s in self.segments if s.state == COMMITTED and s.number < before.number]
@@ -201,14 +207,18 @@ class Room:
         view = {"id": segment.id, "event": segment.event, "speaker": segment.speaker, "lang": segment.lang}
         if segment.state == RETRACTED or segment.hidden:
             return {**view, "rev": segment.rev, "text": "", "state": RETRACTED}
-        if lang == segment.lang:
-            return {**view, "rev": segment.rev, "text": segment.text, "state": segment.state} if segment.text else None
         line = segment.lines.get(lang)
+        view["rev"] = segment.rev + (line.rev if line else 0)  # goes up with either, also when `foreign` changes
+        if segment.foreign:
+            text = line.text if line and not line.failed and _letters(line.text) != _letters(segment.text) else ""
+            return {**view, "speaker": None, "source": segment.text, "text": text, "state": segment.state}
+        if lang == segment.lang:
+            return {**view, "text": segment.text, "state": segment.state} if segment.text else None
         if line and line.failed:
-            return {**view, "rev": line.rev, "text": segment.text, "state": COMMITTED, "untranslated": True}
+            return {**view, "text": segment.text, "state": COMMITTED, "untranslated": True}
         if not line or not line.text:
             return None
-        return {**view, "rev": line.rev, "text": line.text, "state": COMMITTED if line.final else OPEN}
+        return {**view, "text": line.text, "state": COMMITTED if line.final else OPEN}
 
     def missed(self, person: Person, last_event: int) -> list[dict]:
         """Every line that changed after `last_event`, in the order people spoke."""

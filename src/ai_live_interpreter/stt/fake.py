@@ -12,7 +12,7 @@ from .base import Heard
 # Each line is a list of what is "heard" while the person speaks. The last one is the final text.
 SCRIPT = {
     "zh-TW": [["我們", "我們明天三點", "我們明天三點開會。"], ["好", "好的，會議室在五樓。"]],
-    "ja": [["それで", "それで大丈夫です", "それで大丈夫ですが、部屋は"], ["それで大丈夫ですが、部屋はどこですか。"]],
+    "ja": [["それで", "それで大丈夫です", "それで大丈夫ですが、部屋は"], ["How", "How are you", "How are you?"], ["それで大丈夫ですが、部屋はどこですか。"]],
     "en": [["Lets", "Let's meet", "Let's meet at tree", "Let's meet at three tomorrow."], ["I'll", "I'll bring the slides."]],
     "ko": [["내일", "내일 세 시에", "내일 세 시에 만나요."]],
     "id": [["Besok", "Besok jam tiga", "Besok jam tiga kita bertemu."]],

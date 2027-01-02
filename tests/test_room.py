@@ -42,7 +42,7 @@ def test_views_and_old_translations():
     assert room.commit(s, "我們明天見", 3) and not room.revise(s, "x") and not room.commit(s, "x", 3)
     assert room.translate(s, "ja", 3, "また明日", final=True) and not room.translate(s, "ja", 3, "late")
     assert room.view(s, b) | {"event": 0} == {"id": "s1", "event": 0, "speaker": {"id": "p1", "number": 1, "name": ""}, "lang": "zh-TW",
-                                              "rev": 2, "text": "また明日", "state": COMMITTED}
+                                              "rev": 5, "text": "また明日", "state": COMMITTED}
     assert room.translate(s, "en", 3, "", final=True, failed=True)
     assert room.view(s, c)["untranslated"] and room.view(s, c)["text"] == "我們明天見"
 

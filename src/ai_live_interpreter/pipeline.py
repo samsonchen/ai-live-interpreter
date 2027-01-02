@@ -34,6 +34,7 @@ class Screens(Protocol):
     def status(self) -> None: ...
 
 TELL_AGAIN = 30.0  # seconds
+TELL_AFTER = 3  # sentences in a row
 
 
 class Pipeline:
@@ -46,6 +47,7 @@ class Pipeline:
         self.load = Load()
         self.crosstalk = Crosstalk()
         self._held: dict[str, tuple[Segment, str, bool]] = {}  # final texts that are probably copies of an unfinished sentence
+        self._foreign: dict[str, int] = {}  # person -> sentences in another language, in a row
         self._told: dict[str, float] = {}  # person -> when they last heard that they speak another language
         self._at: dict[str, float] = {}  # person -> when the last piece of their sound was recorded
         self.problems: dict[str, str | None] = {"stt": None, "translator": None}
@@ -86,6 +88,7 @@ class Pipeline:
     def gone(self, person_id: str) -> None:
         self._at.pop(person_id, None)
         self._told.pop(person_id, None)
+        self._foreign.pop(person_id, None)
         self.crosstalk.gone(person_id)
         if voice := self.voices.pop(person_id, None):
             task = asyncio.create_task(voice.finish())
@@ -97,7 +100,8 @@ class Pipeline:
 
         The phone isn't trusted about mute: sound from a muted person goes no further than here."""
         if not person.muted and (voice := self.voices.get(person.id)):
-            self._at[person.id] = at
+            if self.recognizer.needs_audio:  # a script's sentences have nothing to do with the sound
+                self._at[person.id] = at
             voice.audio(pcm)
             self.crosstalk.hear(person.id, at, voice.levels)
 
@@ -162,12 +166,13 @@ class Pipeline:
             if self.room.hide(segment):
                 self._off_the_screens(segment)
             return
-        segment.hidden = False
+        segment.hidden, everybody = False, wrong or segment.foreign
+        segment.foreign = wrong
         changed = self.room.commit(segment, text, now) if final else self.room.revise(segment, text)
         if not changed:
             return
         self.timing(what=segment.state if final else "text", segment=segment.id, rev=segment.rev, length=len(text), wrong=wrong)
-        self.screens.segment(segment, None if segment.state == RETRACTED else segment.lang)
+        self.screens.segment(segment, None if segment.state == RETRACTED or everybody else segment.lang)
         lines = self.lines.setdefault(segment.id, {})
         if segment.state == RETRACTED:
             for line in lines.values():
@@ -187,7 +192,9 @@ class Pipeline:
             if text:
                 self._copies_before(segment, now)
                 speaker = segment.speaker["id"]
-                if other_language(text, segment.lang, words=3) and self.crosstalk.alone(segment.id) and now - self._told.get(speaker, -TELL_AGAIN) >= TELL_AGAIN:
+                self._foreign[speaker] = self._foreign.get(speaker, 0) + 1 if wrong else 0
+                # Now and then a sentence in another language is normal. Several in a row: probably a wrong setting.
+                if self._foreign[speaker] >= TELL_AFTER and now - self._told.get(speaker, -TELL_AGAIN) >= TELL_AGAIN:
                     self._told[speaker] = now
                     self.screens.notice(speaker, "wrong_language")
 

@@ -155,6 +155,14 @@ try:
             expect(other.locator("#mute-state")).to_contain_text("マイクはオンです")
             expect(other.locator("#own")).to_contain_text("あなた：", timeout=10000)
             shot(other, "network")
+            for phone, meaning in ((other, "[ja→ja] How are you?"), (mei, "[ja→zh-TW] How are you?")):  # a sentence in a third language
+                line = phone.locator("article.foreign.committed").first
+                expect(line.locator("span").nth(1)).to_have_text(meaning, timeout=15000)
+                expect(line.locator("span").first).to_have_text("How are you?")
+                expect(line.locator("h3")).to_be_hidden()
+            expect(other.locator("article.mine p", has_text="How are you?")).to_have_count(0)
+            shot(other, "foreign-ja"), shot(mei, "foreign-zh")
+            print("ok  a sentence in another language belongs to nobody, and everybody can read it")
             assert other.request.get(re.sub("/j/.*", "/host", network_url), ignore_https_errors=True).status == 404
             print("ok  HTTPS over the local network: a warning, then reads and speaks; no host page there")
 

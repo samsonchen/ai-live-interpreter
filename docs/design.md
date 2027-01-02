@@ -155,6 +155,9 @@ Rules for this page:
 - **A conversation, as in a messaging app.** What others say is on the left, only in the reader's language. The person's
   own finished sentences are on the right, smaller. An original appears only when a translation failed, with
   "translation unavailable". A name is shown where the speaker changes.
+- **A sentence in none of the phones' languages** (D21) belongs to nobody: it stands in the middle without a name, the
+  original first and the reader's translation below it, on every screen, including the phone that heard it. This is often
+  English. One English word inside or between Chinese, Japanese or Korean sentences stays with its speaker.
 - **While the person speaks**, their newest words appear in one small line above the microphone and fade after 6 s, so that
   they notice being misheard.
 - **Mute** has two clearly different states, using words, color and icon, not color alone. While muted, the phone sends
@@ -165,7 +168,7 @@ Rules for this page:
 - **Language in use:** when a second person chooses a language already in the room, show once: "Someone here already
   uses Chinese. If you are sitting together, mute one phone." with the buttons **Mute mine** and **Keep on**.
 - **Wrong language:** if a person clearly speaks a language other than the chosen one, show "That didn't sound like
-  Chinese. To speak another language, change it at the top", at most once every 30 s **(call)**. Only the letters are
+  Chinese. To speak another language, change it at the top", after three such sentences in a row and at most once every 30 s **(call)**. Only the letters are
   checked, so English on a German phone is not noticed.
 - **No microphone or permission refused:** the person can stay and read. The mute button becomes "Turn on microphone".
 - **Scrolling back** stops auto-scroll and shows a "Newest" button.
@@ -479,7 +482,7 @@ first also has `protocol: 1`. Unknown types and fields are ignored, so that late
 |---|---|---|
 | `welcome` | `you`, `resume_token`, `people`, `segments`, `features` | |
 | `people` | `people[]`: `id`, `name`, `lang`, `muted`, `away` | on every change |
-| `segment` | `event`, `id`, `speaker`, `lang`, `rev`, `text`, `state` | text already in this phone's language |
+| `segment` | `event`, `id`, `speaker`, `lang`, `rev`, `text`, `state` | text already in this phone's language. A sentence in another language than its phone's: `speaker` is null and `source` has the original |
 | `segment_replaced` | `event`, `old_id`, `segment` | Not used so far: a copy is taken back with `segment_retracted` |
 | `segment_retracted` | `event`, `id` | |
 | `mute_changed` | `muted`, `by` | also confirms `set_mute` |

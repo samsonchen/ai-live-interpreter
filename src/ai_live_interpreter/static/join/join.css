@@ -33,6 +33,10 @@ article h3[hidden] + p { margin-top: -6px; }
 article.mine { align-items: flex-end; }
 article.mine h3 + p { margin-top: 0; }
 article.mine p { font-size: 17px; background: var(--mine); border-color: transparent; border-radius: 18px 18px 5px 18px; }
+article.foreign { align-items: center; }
+article.foreign p { margin-top: 0; background: var(--raised); border-color: transparent; border-radius: 14px; text-align: center; font-size: 19px; }
+article.foreign span { display: block; }
+article.foreign span + span { font-size: 17px; color: var(--second); }
 article .note { font-size: 13px; color: var(--red); margin-top: 2px; }
 #newest { position: absolute; left: 50%; transform: translateX(-50%); bottom: 190px; min-height: 40px; }
 #own { min-height: 1.5em; margin: 6px 0 0; font-size: 15px; line-height: 1.5; color: var(--second); white-space: nowrap; overflow: hidden; }

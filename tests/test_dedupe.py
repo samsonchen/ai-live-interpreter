@@ -267,3 +267,60 @@ def test_short_sentences_with_the_same_text_are_one():
         for id_, levels, text in (("a", sound, texts[0]), ("b", fainter(sound, 5), texts[1])):
             talk.hear(id_, 10.6, levels), talk.start(id_, id_, 10), talk.end(id_, 10.6), talk.note(id_, text, False, False)
         assert [talk.settle("a"), talk.settle("b")] == [False, bool(copies)]
+
+
+@pytest.mark.parametrize("seconds", [0.6, 3])
+@pytest.mark.parametrize("partials", [[], ["How"], ["How are you", "おはよう"]])
+def test_third_language_belongs_to_nobody(virtual, seconds, partials):
+    """A Japanese and a Chinese phone both hear English."""
+    from types import SimpleNamespace
+
+    class Screens:
+        def __init__(self): self.told = []
+        def segment(self, segment, lang): ...
+        def people(self): ...
+        def notice(self, person_id, code): self.told.append(code)
+        def status(self): ...
+
+    async def run():
+        room, screens = Room(), Screens()
+        pipeline = Pipeline(room, SimpleNamespace(label="test", needs_audio=True), FakeTranslator(0.01), screens)
+        a, b = room.join("A", "ja", 0), room.join("B", "zh-TW", 0)
+        revs = {a.id: [0], b.id: [0]}
+        for n in range(3):
+            at, sound, heard = 10 * n + 10, voice(n, seconds), []
+            for person, levels in ((a, sound), (b, fainter(sound, 8))):
+                pipeline.crosstalk.hear(person.id, at + seconds, levels)
+                pipeline._at[person.id] = at + 0.2
+                heard.append(pipeline._start(person))
+                pipeline.crosstalk.end(heard[-1].id, at + seconds)
+            steps = [(heard[0], p, False) for p in partials if n == 0] + [(s, "How are you?", True) for s in heard]
+            for segment, text, final in steps:
+                pipeline._heard(segment, text, final)
+                await asyncio.sleep(0.2)
+                for person in (a, b):  # a phone ignores everything that isn't newer
+                    if n == 0 and (view := room.view(heard[0], person)) and view["rev"] != revs[person.id][-1]:
+                        revs[person.id].append(view["rev"])
+            if n == 0:
+                views = [[v for s in room.segments if (v := room.view(s, p)) and v["state"] == COMMITTED] for p in (a, b)]
+                told = list(screens.told)
+        await pipeline.close()
+        return views, told, screens.told, revs
+
+    views, told_early, told, revs = virtual(run())
+    for lines, lang in zip(views, ("ja", "zh-TW"), strict=True):
+        assert [(v["speaker"], v["source"], v["text"]) for v in lines] == [(None, "How are you?", f"[ja→{lang}] How are you?")]
+    assert told_early == [] and told == ["wrong_language"]
+    assert all(r == sorted(r) for r in revs.values())
+
+
+def test_no_translation_line_for_readers_of_that_language():
+    room = Room()
+    a, b = room.join("A", "ja", 0), room.join("B", "en", 0)
+    segment = room.start(a.id, 0)
+    segment.foreign = True
+    room.commit(segment, "How are you?", 1)
+    assert room.targets(segment, 1) == {"ja", "en"}
+    room.translate(segment, "en", 1, "How are you", final=True)
+    view = room.view(segment, b)
+    assert (view["source"], view["text"], view["speaker"]) == ("How are you?", "", None)
