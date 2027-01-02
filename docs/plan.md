@@ -39,7 +39,7 @@ there is one), and at least three phones, including one iPhone and one Android p
 | **G4 Language setting** | Compare the three settings in §7.3 on faint speech in another language and on short phrases ("好", "OK", "hai") | One setting clearly better | Use the fixed language, plus loudness |
 | **G5 Phones** | iPhone Safari, Android Chrome: gain control really off? Microphone list with wired, Bluetooth and USB? Switching during a session? Screen on for 30 minutes, and again after switching apps? | A table of what works on each | Write the limits into §8 and adjust the page |
 | **G6 All eight languages** | 20 sentences in each language, recognized and translated to zh-TW and en; a fluent person checks where possible, otherwise recorded speech with known text | No language clearly unusable | Mark that language as "trial" or try another provider |
-| **G7 Local models** | On Samson's GPU computer: Qwen3-ASR through vLLM's realtime API plus one local translation model, running together. Repeat G2, and G6 in short form, with 1, 2 and 3 open microphones. | It works from end to end, and there are numbers for delay, quality and how many microphones fit | Doesn't stop M1. Note what failed, and try another recognizer before M3's second part |
+| **G7 Local models** | On Samson's GPU computer: Qwen3-ASR on vLLM ([setup guide](local-qwen3-asr.md)) plus one local translation model, running together. Compare repeated calls with vLLM's realtime API (§7.3). Repeat G2, and G6 in short form, with 1, 2 and 3 open microphones. | It works from end to end, and there are numbers for delay, quality and how many microphones fit | Doesn't stop M1. Note what failed, and try another recognizer before M3's second part |
 
 Record G3 with everyone's agreement, keep the recordings **outside the repository**, and keep only anonymous event logs
 (time, level, similarity) as test data for M4.
@@ -98,14 +98,15 @@ Two pull requests: translation first, then local recognition.
 
 **Part 2: local recognition (§7.3)**
 
-- `stt/vllm_realtime.py` and `stt/endpoint.py`, with separate address, key and model settings.
-- A short guide for starting a tested recognizer and translation model with vLLM. Say which versions were tested; don't
+- `stt/local.py` and `stt/endpoint.py`, with separate address, key and model settings.
+- Correct the recognizer guide (`docs/local-qwen3-asr.md`) after G7, and add a tested translation model. Say which versions were tested; don't
   call them recommended models.
 
 **Tests:** scheduler with a fake clock (never two calls for one segment and language; an old answer never replaces a
 newer one; final always arrives); the prompt with instructions hidden in speech; provider errors; no Simplified Chinese
 in any output. For part 2: the adapter against a fake vLLM server; sentence ends on recorded silence, short pauses and
-very long speech; a provider without language detection or timestamps.
+very long speech; a provider without language detection or timestamps; for both
+local servers, a key that is set is sent, and no key works with a server that needs none.
 
 **Done when:** three phones in Chinese, Japanese and English hold a conversation within the targets with
 ElevenLabs and Claude, and the same conversation works with both models local (delay measured and written down; no

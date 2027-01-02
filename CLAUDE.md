@@ -9,7 +9,8 @@ ai-live-interpreter runs on the host's own computer. People join from their phon
 talk; everyone reads the others live in their own language. Phones connect over WebSocket through a Cloudflare tunnel.
 Speech recognition and translation are two separate API connections, each cloud or local.
 
-**Status:** documents only. Next: milestone M0 (`docs/plan.md`). Update this line when a milestone is done.
+**Status:** M1, M2, M3 (local models tried with simulated phones only), the check for overheard speech (M4) and both tunnels of M5 are built and work on Samson's iPhone and
+Mac; longer tests with several phones are open. M0 has open gates. Update this line when a milestone is done.
 
 ## Read before building, in this order
 
@@ -83,14 +84,20 @@ A separate project with its own `pyproject.toml`, `uv.lock`, version, changelog,
 
 ## Commands
 
-These are the planned commands. They work once M1 (Core) and M6 (Console) exist; correct them here if they change.
+Some are still planned: `--check` comes with M5, Console with M6. Correct them here if they change.
 
 ```bash
 uv sync
-uv run ai-live-interpreter --tunnel none          # local only, no phones
-uv run ai-live-interpreter --tunnel named --tunnel-config FILE
+uv run ai-live-interpreter --tunnel none          # same network only; browsers warn about the certificate
+uv run ai-live-interpreter --tunnel quick         # also a temporary public address
+uv run ai-live-interpreter --cloudflare-tunnel-config FILE   # the host's own named tunnel, with its fixed address
 uv run ai-live-interpreter --check                # test keys, models and cloudflared, then exit
 uv run pytest                                     # no network and no keys needed
+uv run tools/browser_check.py                     # the pages in a real Chrome, with scripted speech
+uv run tools/tunnel_check.py                      # the same through a real temporary public address
+uv run tools/tunnel_check.py --config FILE --port 8000   # and through a named tunnel; also kills cloudflared once
+uv run ai-live-interpreter --stt fake --translator fake   # try it without keys
+uv run ai-live-interpreter --stt local --translator local # the host's own servers, set in .env
 uv run --project console ai-live-interpreter-console
 uv run --directory console pytest
 ```
