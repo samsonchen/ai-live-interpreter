@@ -17,6 +17,8 @@ Needs a tunnel (M5 or gate G1), because phones allow the microphone only on HTTP
 - [ ] Speech that is quieter than the background noise is not noticed, and the phone doesn't say so. Does that happen on real
   phones, with automatic gain off?
 - [ ] Noise suppression in the browser is on. Is off better?
+- [ ] Cost of a session of 30 minutes or more: read both accounts before and after, and compare with the
+  [estimate](design.md#76-time-and-cost).
 - [ ] Language detection (G4).
 
 ## Other systems

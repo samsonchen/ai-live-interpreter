@@ -381,10 +381,20 @@ Targets, measured at the phone and provisional until M0:
 
 Every segment records a timestamp at each step, so a slow step can be found. `tools/latency_report.py` summarizes them.
 
-Rough cost for three people with three languages and all microphones open for one hour: recognition 3 × $0.22 = $0.66;
-translation around $0.30 to $0.50 if someone is speaking the whole time (about one interim call a second per language, 500 tokens
-in and 40 out, two target languages, at Haiku 5.5's $0.10 and $0.50 per million). Thinking tokens would add to this.
-Prices were read on 2027-01-01. Use them for planning only.
+**Cost, for one hour of speech** in a room with three languages, so two target languages. Based on what the services
+charged for all tests up to 2027-01-02 ([calculation](m0-results.md#what-the-tests-cost)):
+
+| | An hour of speech |
+|---|---|
+| ElevenLabs | about 750 credits; list price $0.22 |
+| Claude Haiku 5.5 | $0.30 to $0.45 |
+| Together | about $0.50 to $0.70 |
+
+- **Speech counts, not open microphones.** Core sends only speech to ElevenLabs. If people take turns, an hour's meeting has at
+  most one hour of speech. If three people talk all the time, it has three.
+- Claude's part grows with the number of target languages: about $0.15 to $0.23 for each. ElevenLabs' part doesn't.
+- Listeners cost nothing extra if somebody already reads that language.
+- Use these numbers for planning only. Prices were read on 2027-01-01, and a long session hasn't been measured yet.
 
 ## 8. Microphone choice, screen and connection on the phone
 

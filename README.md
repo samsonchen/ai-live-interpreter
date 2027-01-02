@@ -26,6 +26,12 @@ Without keys, this plays a script instead:
 uv run ai-live-interpreter --stt fake --translator fake
 ```
 
+## What it costs
+
+About $0.50 to $0.70 for an hour of speech with three languages, paid to ElevenLabs and Anthropic. Silence is not sent. Each
+further language adds about $0.15 to $0.23. This is an estimate from short tests, so check your accounts after the first
+sessions.
+
 ## Privacy
 
 What people say is sent to ElevenLabs and Anthropic. The program never saves sound, and keeps text only in memory until it

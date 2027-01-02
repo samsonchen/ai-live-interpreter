@@ -123,6 +123,23 @@ included, in two runs of 13 to 16 sentences.
 - **Quality**, a first impression from 20 sentences: Gemma 4 is better with hard words and writes spoken Japanese. Hy-MT3
   is weaker there. Its FP8 version sometimes wrote Simplified Chinese or the wrong language.
 
+### What the tests cost
+
+Both accounts on 2027-01-02, after all paid tests, the first run of the real program included:
+
+| Service | Charged | For | An hour of speech |
+|---|---|---|---|
+| ElevenLabs | 461 credits | about 37 minutes of speech | about 750 credits |
+| Claude Haiku 5.5 | $0.06 | about 13 minutes of speech into two languages | about $0.28 |
+
+- **Claude:** the M0 measurements counted tokens worth $0.059, without cancelled calls. That agrees with the $0.06 charged, so
+  cancelled calls cost little.
+- **Claude in the real program costs more than in M0**, because it also sends up to 6 earlier sentences with each call. At
+  about 120 calls a minute of speech and 200 more tokens a call, that adds roughly $0.15 an hour. This part is an estimate.
+- **ElevenLabs:** the minutes are the length of the recordings. Silence sent after some of them is not included. What a
+  credit costs depends on the plan. The tests can't show whether an open but silent connection is charged.
+- The services show rounded totals for all tests together, so the numbers for an hour are approximate.
+
 ### First run of the real program
 
 2027-01-02, macOS. ElevenLabs and Claude, three pages in Chrome, simulated microphones playing 7 recordings, in turn and
