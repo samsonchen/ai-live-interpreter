@@ -71,15 +71,10 @@ class Config:
         self.host_key = get("HOST_KEY") or self.host_key
         return self
 
-    def missing_keys(self) -> list[str]:
-        """Names of the settings that the chosen services need and that are empty."""
-        missing = []
-        if self.stt == "elevenlabs" and not self.stt_key:
-            missing.append(PREFIX + "ELEVENLABS_STT_API_KEY")
-        if self.translator == "anthropic" and not self.anthropic_key:
-            missing.append(PREFIX + "ANTHROPIC_API_KEY")
-        if self.stt == "local" and not self.local_stt.url:
-            missing.append(PREFIX + "LOCAL_STT_BASE_URL")
-        if self.translator == "local" and not self.local_llm.url:
-            missing.append(PREFIX + "LOCAL_LLM_BASE_URL")
-        return missing
+    def missing_keys(self, part: str = "") -> list[str]:
+        """Names of the settings that the chosen services need and that are empty. `part`: only "stt" or "translator"."""
+        needed = [("stt", self.stt == "elevenlabs" and not self.stt_key, "ELEVENLABS_STT_API_KEY"),
+                  ("translator", self.translator == "anthropic" and not self.anthropic_key, "ANTHROPIC_API_KEY"),
+                  ("stt", self.stt == "local" and not self.local_stt.url, "LOCAL_STT_BASE_URL"),
+                  ("translator", self.translator == "local" and not self.local_llm.url, "LOCAL_LLM_BASE_URL")]
+        return [PREFIX + name for of, missing, name in needed if missing and part in ("", of)]

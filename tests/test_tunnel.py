@@ -69,6 +69,21 @@ def test_gives_up_at_startup():
     assert [x for x, _ in seen].count(tunnel.STARTING) == tunnel.QuickTunnel.TRIES and "429" in quick.last_error
 
 
+def test_progress_until_it_works_for_the_first_time(monkeypatch):
+    stages = []
+
+    def make(tell, test):
+        quick = tunnel.QuickTunnel("cloudflared", 8000, tell, test)
+        quick.progress = lambda *stage: stages.append(stage)
+        return quick
+
+    seen, quick, _ = asyncio.run(watch(GOOD.format(0.3), yes, lambda s: [x for x, _ in s].count(tunnel.READY) == 2, make))
+    assert stages == [("tunnel_starting", 1), ("tunnel_testing", 1)]
+    stages.clear()
+    seen, quick, _ = asyncio.run(watch(NO_ADDRESS, yes, lambda s: s[-1][0] == tunnel.FAILED, make))
+    assert stages == [("tunnel_starting", n) for n in range(1, 6)] and quick.last_code == "cloudflared_ended"
+
+
 def test_an_address_that_never_works(monkeypatch):
     monkeypatch.setattr(tunnel.QuickTunnel, "TEST_WITHIN", 0)
 

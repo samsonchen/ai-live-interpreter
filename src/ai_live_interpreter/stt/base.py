@@ -42,3 +42,6 @@ class Recognizer(Protocol):
     needs_audio: bool  # False only for the scripted one
 
     async def open(self, lang: str) -> Stream: ...
+
+    async def check(self) -> None:
+        """Could a session use it? Raises SttError."""

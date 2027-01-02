@@ -134,6 +134,14 @@ class LocalRecognizer:
     async def open(self, lang: str) -> LocalStream:
         return LocalStream(self._ask, lang)
 
+    async def check(self) -> None:
+        """Half a second of silence: a server for text only would refuse it."""
+        try:
+            if await self._ask(bytes(RATE), None) is None:
+                raise SttError(UNAVAILABLE)
+        finally:
+            await self._http.aclose()
+
     async def _ask(self, pcm: bytes, lang: str | None) -> str | None:
         """The text; None if the server can't use this sound."""
         try:

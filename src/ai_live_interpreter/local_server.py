@@ -9,11 +9,13 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from .status import SetupProblem
+
 CONNECT_WITHIN = 3.0
 
 
-class LocalProblem(Exception):
-    """The server can't be used; the message says what to do."""
+class LocalProblem(SetupProblem):
+    """The server can't be used."""
 
 
 def client(url: str, key: str, timeout: float) -> httpx.AsyncClient:
@@ -35,21 +37,22 @@ async def find_model(what: str, url: str, key: str, model: str, setting: str) ->
 
     `what` is "speech recognition" or "translation"; `setting` is the beginning of its names in .env."""
     if urlsplit(url).scheme not in ("http", "https") or not urlsplit(url).hostname:
-        raise LocalProblem(f"{setting}_BASE_URL must look like http://192.168.1.20:8001/v1")
+        raise LocalProblem("address_invalid", f"{setting}_BASE_URL must look like http://192.168.1.20:8001/v1")
     try:
         async with client(url, key, 10) as http:
             answer = await http.get("models")
     except (httpx.HTTPError, httpx.InvalidURL) as error:
-        raise LocalProblem(f"The local {what} server at {url} doesn't answer ({type(error).__name__}). Is it running, and can this "
+        raise LocalProblem("no_answer", f"The local {what} server at {url} doesn't answer ({type(error).__name__}). Is it running, and can this "
                            f"computer reach it? The address is {setting}_BASE_URL in .env.") from None
     if answer.status_code in (401, 403):
-        raise LocalProblem(f"The local {what} server refused {'the key' if key else 'to work without a key'}. Write its key into "
+        raise LocalProblem("key_refused", f"The local {what} server refused {'the key' if key else 'to work without a key'}. Write its key into "
                            f"{setting}_API_KEY in .env.")
     try:
         found = [m["id"] for m in answer.json()["data"]]
     except (ValueError, KeyError, TypeError):
-        raise LocalProblem(f"{url} is not an OpenAI-compatible server: no list of models at /models (HTTP {answer.status_code}).") from None
+        raise LocalProblem("not_compatible", f"{url} is not an OpenAI-compatible server: no list of models at /models (HTTP {answer.status_code}).") from None
     if model in found or (not model and len(found) == 1):
         return model or found[0]
-    raise LocalProblem(f"The local {what} server {'has no model ' + model if model else 'has several models'}. Write one of these into "
-                       f"{setting}_MODEL in .env: {', '.join(found) or '(it has none)'}")
+    raise LocalProblem("model_unknown" if model else "model_choose", f"The local {what} server {'has no model ' + model if model else 'has several models'}. Write one of these into "
+                       f"{setting}_MODEL in .env: {', '.join(found) or '(it has none)'}",
+                       models=[str(name) for name in found])
