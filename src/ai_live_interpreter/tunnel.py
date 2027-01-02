@@ -24,6 +24,9 @@ import certifi
 import websockets
 import yaml
 
+from .status import SetupProblem
+from .winjob import end_with_us
+
 log = logging.getLogger(__name__)
 
 STARTING, READY, DOWN, FAILED = "starting", "ready", "down", "failed"
@@ -31,26 +34,28 @@ ADDRESS_WITHIN = 40.0
 WAITS = (2, 4, 8, 16, 30)
 ECHOES = 5
 AUDIO_SIZE = 3212  # one frame: 100 ms of sound and its header
+TOO_MANY = re.compile(r"status 429|429 Too Many|error code: 1015")  # Cloudflare limits temporary addresses for each network
 EDGE = "api.trycloudflare.com"
 ADDRESS = re.compile(r"https://[a-z0-9]+(?:-[a-z0-9]+)+\.trycloudflare\.com")
-# Ctrl-C in the terminal must not reach cloudflared: the goodbyes to the phones still go through it.
-OWN_GROUP = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if sys.platform == "win32" else {"start_new_session": True}
+# Ctrl-C in the terminal, or closing its window, must not reach cloudflared: the goodbyes to the phones still go through it.
+OWN_GROUP = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {"start_new_session": True}
 INSTALL = {"darwin": "brew install cloudflared", "win32": "winget install --id Cloudflare.cloudflared (then open a new terminal)"}
 
 
-class TunnelProblem(Exception):
-    """The tunnel can't be used; the message says what to do."""
+class TunnelProblem(SetupProblem):
+    """The tunnel can't be used."""
 
 
 def find_cloudflared(home: Path | None = None, quick: bool = True) -> str:
     program = shutil.which("cloudflared")
     if not program:
         how = INSTALL.get(sys.platform, "see https://developers.cloudflare.com/tunnel/downloads/")
-        raise TunnelProblem(f"cloudflared is not installed: {how}")
+        raise TunnelProblem("cloudflared_missing", f"cloudflared is not installed: {how}")
     for name in ("config.yaml", "config.yml") if quick else ():
         file = (home or Path.home()) / ".cloudflared" / name
         if file.exists():
-            raise TunnelProblem(f"Cloudflare's Quick Tunnels don't start while {file} exists. Rename it during the session.")
+            raise TunnelProblem("quick_config_exists", f"Cloudflare's Quick Tunnels don't start while {file} exists. Rename it during "
+                                "the session.", file=str(file))
     return program
 
 
@@ -60,27 +65,29 @@ def read_config(path: str, port: int) -> str:
     try:
         data = yaml.safe_load(file.read_text(encoding="utf-8-sig"))
     except (OSError, UnicodeDecodeError) as error:
-        raise TunnelProblem(f"Can't read {file}: {getattr(error, 'strerror', None) or 'it is not a text file'}") from error
+        raise TunnelProblem("config_unreadable", f"Can't read {file}: {getattr(error, 'strerror', None) or 'it is not a text file'}",
+                            file=str(file)) from error
     except yaml.YAMLError as error:  # without its details: they quote the file
         mark = getattr(error, "problem_mark", None)
-        raise TunnelProblem(f"{file} is not valid YAML{f' (line {mark.line + 1})' if mark else ''}.") from error
+        raise TunnelProblem("config_invalid", f"{file} is not valid YAML{f' (line {mark.line + 1})' if mark else ''}.", file=str(file)) from error
     if not isinstance(data, dict) or not data.get("tunnel"):
-        raise TunnelProblem(f"{file} has no `tunnel:` line with the name or ID of the tunnel.")
+        raise TunnelProblem("config_invalid", f"{file} has no `tunnel:` line with the name or ID of the tunnel.", file=str(file))
     credentials = data.get("credentials-file")
     if credentials and not Path(str(credentials)).expanduser().exists():
-        raise TunnelProblem(f"{file}: the credentials-file {credentials} doesn't exist. Copy it there, or correct the path.")
+        raise TunnelProblem("credentials_missing", f"{file}: the credentials-file {credentials} doesn't exist. Copy it there, or correct "
+                            "the path.", file=str(file), credentials=str(credentials))
     rules = data.get("ingress")
     to = {str(r["hostname"]).strip().lower(): str(r.get("service", "")).rstrip("/") for r in (rules if isinstance(rules, list) else [])
           if isinstance(r, dict) and r.get("hostname") and "*" not in str(r["hostname"])}
     if not to:
-        raise TunnelProblem(f"{file} has no address for phones. It needs, for example:\ningress:\n  - hostname: talk.example.com\n"
-                            f"    service: http://127.0.0.1:{port}\n  - service: http_status:404")
+        raise TunnelProblem("config_no_address", f"{file} has no address for phones. It needs, for example:\ningress:\n  - hostname: talk.example.com\n"
+                            f"    service: http://127.0.0.1:{port}\n  - service: http_status:404", file=str(file), port=port)
     for name, service in to.items():
         if service in (f"http://127.0.0.1:{port}", f"http://localhost:{port}"):
             return f"https://{name}"
     name, service = next(iter(to.items()))
-    raise TunnelProblem(f"{file}: {name} leads to {service or 'nothing'}, but this program uses http://127.0.0.1:{port}. Correct its "
-                        "`service:` line, or choose the port with --port.")
+    raise TunnelProblem("config_port", f"{file}: {name} leads to {service or 'nothing'}, but this program uses http://127.0.0.1:{port}. Correct its "
+                        "`service:` line, or choose the port with --port.", file=str(file), service=service, port=port)
 
 
 async def echo_by_name(url: str) -> str:
@@ -125,7 +132,9 @@ class QuickTunnel:
         self._command = [program, "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{port}"]
         self._tell, self._test = tell, test
         self._process: asyncio.subprocess.Process | None = None
-        self.last_error = ""
+        self.last_error, self.last_code = "", ""
+        self.progress: Callable[[str, int], None] = lambda stage, attempt: None  # only before it has worked for the first time
+        self._starting, self._attempt = True, 0
 
     async def run(self) -> None:
         """Until cancelled, or until it gives up. Leaves no cloudflared behind."""
@@ -135,6 +144,7 @@ class QuickTunnel:
                 if not failed:
                     self._tell(STARTING, "")
                 since = time.monotonic()
+                self._attempt = failures + 1
                 works = await self._once()
                 worked, failed = worked or works, failed and not works
                 failures = 1 if works and time.monotonic() - since > 60 else failures + 1
@@ -156,25 +166,34 @@ class QuickTunnel:
         self._process = process = await asyncio.create_subprocess_exec(
             *self._command, stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE,
             **OWN_GROUP)
+        end_with_us(process.pid)
+        self._stage("tunnel_starting")
         address = asyncio.get_running_loop().create_future()
         reading = asyncio.create_task(self._read(process, address))
         try:
             async with asyncio.timeout(ADDRESS_WITHIN):
                 await asyncio.wait({address, reading}, return_when=asyncio.FIRST_COMPLETED)
             if not address.done():
-                return False  # it ended without one
+                self.last_code = "cloudflared_ended"
+                if TOO_MANY.search(self.last_error):
+                    self.last_code = "too_many_requests"
+                return False  # it ended without an address
+            self._stage("tunnel_testing")
             url, until = address.result(), time.monotonic() + self.TEST_WITHIN
             while problem := await self._test(url):
                 if reading.done() or time.monotonic() > until:
+                    self.last_code = "test_failed"
                     self.last_error = f"{url} did not pass the test. {problem} {self.last_error}"
                     return False
                 await asyncio.sleep(1)
             if reading.done():
                 return False
+            self._starting = False
             self._tell(READY, url)
             await reading
             return True
         except TimeoutError:
+            self.last_code = "no_connection"
             self.last_error = self.last_error or "cloudflared could not connect to Cloudflare."
             return False
         finally:
@@ -182,13 +201,17 @@ class QuickTunnel:
             reading.cancel()
             await asyncio.gather(reading, return_exceptions=True)
 
+    def _stage(self, stage: str) -> None:
+        if self._starting:
+            self.progress(stage, self._attempt)
+
     async def _read(self, process: asyncio.subprocess.Process, address: asyncio.Future[str]) -> None:
         self.last_error = ""
         while line := (await process.stderr.readline()).decode(errors="replace"):
             if found := self._address(line):
                 if not address.done():
                     address.set_result(found)
-            elif " ERR " in line or line.startswith("failed"):
+            elif " ERR " in line or line.startswith("failed") or TOO_MANY.search(line):
                 self.last_error = "cloudflared: " + line.strip()[-300:]
 
     def _address(self, line: str) -> str | None:

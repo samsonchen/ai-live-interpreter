@@ -1,0 +1,54 @@
+/* The three areas. Only tokens from tokens.css. */
+.area-doc { max-width: var(--doc-max); display: flex; flex-direction: column; gap: var(--sp-4); }
+.area-doc > .page-head { margin-bottom: var(--sp-2); }
+.area-doc > .panel + .panel { margin-top: 0; }
+.area-doc .panel-head { margin-bottom: var(--sp-5); }
+
+/* quiet lines: how it will run */
+.lines { display: flex; flex-direction: column; gap: var(--sp-3); }
+.line { display: flex; align-items: flex-start; gap: var(--sp-2); color: var(--text-2); font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.line > .icon { margin-top: 1px; color: var(--text-3); }
+.line.bad > .icon, .line.bad .line-note { color: var(--warning); }
+.line-text { min-width: 0; overflow-wrap: anywhere; }
+.line button.link { font-size: var(--fs-sm); line-height: var(--lh-sm); margin-left: var(--sp-2); }
+.foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-4); margin-top: var(--sp-6); }
+.foot .blocked { margin-right: auto; display: flex; gap: var(--sp-2); color: var(--warning); font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.foot .primary { min-width: 160px; }
+
+/* the running session */
+.running-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-4); }
+.running-state { display: flex; align-items: center; gap: var(--sp-2); color: var(--success); font-weight: var(--fw-label); font-size: var(--fs-sm); }
+.facts { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-5); margin-top: var(--sp-2); color: var(--text-3); font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.facts strong { color: var(--text-1); font-weight: var(--fw-label); font-variant-numeric: tabular-nums; }
+.running-open { margin-top: var(--sp-5); padding-top: var(--sp-5); border-top: 1px solid var(--border); display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-3); }
+.link-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); }
+.link-row input { font-family: var(--font-mono); font-size: var(--fs-sm); }
+.link-row + .hint { margin-top: var(--sp-3); }
+.notice .hint { margin-top: var(--sp-1); }
+progress { width: 100%; height: 6px; accent-color: var(--accent); }
+
+/* settings */
+.section-body { max-width: 640px; }
+.choices { display: flex; flex-direction: column; gap: var(--sp-2); }
+.choice { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface);
+  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease); }
+.choice:hover { border-color: var(--border-strong); }
+.choice:has(> label.radio input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.choice > label.radio, .choice > label.radio:hover, .choice > label.radio:has(input:checked) { border: 0; background: none; }
+.choice > label.radio > .icon { margin-top: 2px; color: var(--text-3); }
+.choice:has(> label.radio input:checked) > label.radio > .icon { color: var(--accent); }
+.choice > label.radio > span:not(.badge) { flex: 1 1 auto; }
+.choice > label.radio > .badge { flex: none; }
+.choice-body { display: flex; flex-direction: column; gap: var(--sp-3); padding: 0 var(--sp-4) var(--sp-4) 68px; }
+.choice:not(:has(> label.radio input:checked)) > .choice-body { display: none; }
+.key-row { display: flex; gap: var(--sp-2); }
+.path { font-family: var(--font-mono); font-size: var(--fs-sm); line-height: var(--lh-sm); overflow-wrap: anywhere; }
+.section-foot { align-items: center; }
+.section-foot .result { flex: 1 1 auto; min-width: 0; }
+.setting-line { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); }
+.narrow { max-width: 168px; }
+.welcome { display: flex; flex-direction: column; align-items: center; gap: var(--sp-3); text-align: center; padding: var(--sp-10) var(--sp-6); }
+.welcome .mark { width: 40px; height: 40px; border-radius: var(--r-lg); background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; }
+.welcome .actions { margin-top: var(--sp-2); }
+.welcome button { min-width: 140px; }
+@media (max-width: 860px) { .section { grid-template-columns: 1fr; gap: var(--sp-4); } .choice-body { padding-left: var(--sp-4); } }

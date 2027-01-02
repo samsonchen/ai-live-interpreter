@@ -318,7 +318,7 @@ def create_app(hub: Hub) -> FastAPI:
 
     @app.get("/api/healthz")
     async def healthz() -> dict:
-        return {"ok": True}
+        return {"ok": True, "version": __version__}
 
     @app.websocket("/api/ws-echo")
     async def ws_echo(ws: WebSocket) -> None:

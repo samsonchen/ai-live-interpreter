@@ -52,7 +52,23 @@ Start with `--tunnel quick`, or without it on the same network.
 
 ## Other systems
 
-- [ ] Windows and Linux: unit tests, start, Ctrl-C leaves nothing behind.
+- [x] Windows: unit tests, start, every way of stopping leaves nothing behind (2027-01-02, 8a4e694).
+- [ ] Linux: the same.
+- [ ] Windows: a second device on the same network, Windows Terminal, a system whose ANSI code page is 950, a named tunnel.
+
+## Agent options (rest of M5)
+
+- [ ] `--feature`, `--list-features` and `--agent-mode` ([design](design.md#options-for-third-party-agents-r8)).
+- [ ] Saving the text of a session (`--feature transcript=on`), with the notice on phones.
+
+## Console (M6)
+
+- [x] Windows: zip, start file, sessions, file dialog, cloudflared download, every way of ending (2027-01-02, 64b11b8).
+- [ ] Windows: in Chinese, without uv, as a user without administrator rights, with the "Windows protected your PC" warning, and the
+      text for too many temporary addresses.
+- [ ] Somebody who uses no terminal goes from the zip to a running session, with only the guide: on a Mac and on Windows.
+- [ ] The release script of Console, and its changelog. Until then `console/tools/package.py` makes the zips.
+- [ ] A signed Mac app, so that macOS doesn't warn.
 
 ## Later
 

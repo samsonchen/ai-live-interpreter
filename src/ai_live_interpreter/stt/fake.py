@@ -51,3 +51,5 @@ class FakeRecognizer:
 
     async def open(self, lang: str) -> FakeStream:
         return FakeStream(SCRIPT[lang], self.step, self.pause)
+
+    async def check(self) -> None: ...

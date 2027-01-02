@@ -598,10 +598,12 @@ AI_INTERPRETER_HOST_KEY=               # empty: random on every start
 ai-live-interpreter [--port 8000] [--tunnel none|quick | --cloudflare-tunnel-config FILE]
                     [--translator anthropic|local] [--stt elevenlabs|local]
                     [--ui-language en|zh-TW] [--data-dir DIR] [--no-browser]
-                    [--version] [--agent-mode] [--feature NAME=on|off]... [--list-features] [--check]
+                    [--check [stt|translator|tunnel]] [--stop-when-stdin-closes] [--version]
+                    planned: [--agent-mode] [--feature NAME=on|off]... [--list-features]
 ```
 
-`--check` tests keys, models and cloudflared, then exits. With `--data-dir`, Core writes the time of every step, without text
+`--check` tests keys, models and the tunnel's settings, all or one part, then exits. With `--stop-when-stdin-closes`, a program that
+started Core stops it by closing its input, the same way on every system, and Core also ends when that program crashes. With `--data-dir`, Core writes the time of every step, without text
 or names, to `<data dir>/runs/<time>/events.jsonl` for `tools/latency_report.py`.
 
 ### Options for third-party agents (R8)
@@ -622,9 +624,8 @@ The agent decides what is on or off. This project offers switches and status, an
 | `voice_output` | off, fixed | not available in this version |
 
 - `--agent-mode` means no browser window and no downloads. The agent still chooses everything else.
-- Machine-readable lines on standard output, in simple-ars' style: `PROGRESS_JSON`, `TUNNEL_JSON` with error codes, and
-  `READY_JSON` with the version, port, host URL, join URL and features. The host URL contains a secret, as in
-  simple-ars.
+- Machine-readable lines on standard output, in simple-ars' style: `PROGRESS_JSON`, `TUNNEL_JSON`, `READY_JSON` with the version, port,
+  host URL and join URL, `PROBLEM_JSON` and `CHECK_JSON`, with fixed codes. The host URL contains a secret, as in simple-ars.
 - Exit codes: 0 normal, 2 for a setup problem (with a code), 1 for anything unexpected.
 - The contract is written down in `docs/for-ai-agents.md`, and tests keep that file and the code in step.
 - Agents on Linux use Core directly, since Console supports only macOS and Windows.
@@ -668,7 +669,11 @@ English and Traditional Chinese.
 - **cloudflared:** find it, or offer to download it.
 - **Problems:** each `TUNNEL_JSON` or setup code becomes a sentence with the next step, in both languages.
 
-It starts Core as a child process, reads its JSON lines and stops it cleanly. It must not import Core's room, pipeline
+Areas, as in simple-ars Console (D24): **Session** (start, progress, links, stop), **Settings**, **About**. First it asks for the language.
+
+It starts Core as a child process with `--stop-when-stdin-closes`, reads its JSON lines and stops it by closing its input, so Core also ends
+if Console crashes. Core gets no `AI_INTERPRETER_*` variables from outside: what the page shows is what Core uses. The **Test** buttons
+run `--check`. The port for a named tunnel comes from its config file. It must not import Core's room, pipeline
 or provider code. Data folder: the usual per-user place on each system, holding `settings.json` (no secrets) and `.env`
 (readable only by the user where the system supports it).
 

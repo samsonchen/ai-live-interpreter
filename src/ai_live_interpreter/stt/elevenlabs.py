@@ -101,3 +101,7 @@ class ElevenLabs:
             await ws.close()
             raise SttError(ERRORS.get(first.get("message_type"), UNAVAILABLE))
         return ElevenLabsStream(ws)
+
+    async def check(self) -> None:
+        """Opens the service and sends no sound, so it costs nothing."""
+        await (await self.open("en")).close()
