@@ -29,6 +29,8 @@ Start with `--tunnel quick`, or without it on the same network.
 - [ ] Noise suppression in the browser is on. Is off better?
 - [ ] Cost of a session of 30 minutes or more: read both accounts before and after, and compare with the
   [estimate](design.md#76-time-and-cost).
+- [ ] Send less noise to recognition: in the first real tests, 44% of the sound sent had no words
+  ([numbers](m0-results.md#what-the-tests-cost)). Find a way that doesn't lose quiet speech.
 - [ ] Language detection (G4).
 
 - [ ] The values of the check for overheard speech ([design](design.md#74-crosstalk-and-duplicates)), on real phones.

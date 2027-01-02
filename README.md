@@ -33,9 +33,9 @@ uv run ai-live-interpreter --stt fake --translator fake
 
 ## What it costs
 
-About $0.50 to $0.70 for an hour of speech with three languages, paid to ElevenLabs and Anthropic. Silence is not sent. Each
-further language adds about $0.15 to $0.23. This is an estimate from short tests, so check your accounts after the first
-sessions.
+About $0.40 to $0.70 for an hour of speech with three languages, paid to ElevenLabs and Anthropic. Each further language adds
+about $0.10 to $0.23. Silence is not sent, but background noise and speech that two phones hear are, and they cost extra. So
+mute a phone that nobody is using. This is an estimate from short tests, so check your accounts after the first sessions.
 
 ## Privacy
 

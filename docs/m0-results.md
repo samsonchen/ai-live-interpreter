@@ -131,14 +131,23 @@ From the usage exports of both accounts:
 |---|---|---|---|
 | ElevenLabs, M0, 2027-01-01 | 451 credits | about 36 minutes | about 750 credits |
 | ElevenLabs, first run of the real program, 2027-01-02 | 10 credits | 40 seconds | about 890 credits |
+| ElevenLabs, all real sessions, 2027-01-02 | 160 credits | 12.9 minutes sent | about 750 credits |
 | Claude Haiku 5.5, M0, 2027-01-01 | $0.0637 ($0.0347 input, $0.0290 output) | 12.4 minutes into two languages | $0.31 |
+| Claude Haiku 5.5, all real sessions, 2027-01-02 | $0.0097 ($0.0080 input, $0.0017 output) | 6.3 minutes, counted once for each target language | $0.09 for one target language, $0.18 for two |
 
 - **Cancelled calls cost little.** Finished calls used tokens worth $0.0594, so at most 7% went to cancelled calls and other tests.
 - **An open but silent ElevenLabs connection seems to cost nothing, or little.** In the real program, connections were open for
   about 99 seconds in total. That would have been about 21 credits if all of it were charged, not 10.
-- **Claude in the real program costs more than in M0**, because it also sends up to 6 earlier sentences with each call. At
-  about 120 calls a minute of speech and 200 more tokens a call, that adds roughly $0.15 an hour. This part is an estimate:
-  the export had no charges for 2027-01-02 yet.
+- **The real sessions** of 2027-01-02 are the first run below and Samson's tests until 12:05, with an iPhone and a
+  speakerphone in one room. Seconds come from the session logs, plus the 0.5 s sent from before each sentence. The exports
+  were made less than a minute after the last test. If its charges were still missing, the numbers are about 860 credits and
+  $0.11 for one target language.
+- **Claude cost less than estimated in these sessions**, although it also gets up to 6 earlier sentences with each call. But
+  they had short sentences with pauses. Continuous speech has more words and longer context: for that, the estimate stays M0's
+  $0.31 plus about $0.15 for the context, for two target languages. That hasn't been measured.
+- **Much of what ElevenLabs got was not useful.** Of the 12.2 minutes in Samson's tests, 36% became captions, 44% was sound
+  without words and 20% was speech that the other device had heard too. So an hour of captions would have cost about 2,000
+  credits, not 750. This was a small test in one room, with the microphones left open.
 - The M0 minutes are the length of the recordings, without the silence sent after some of them. The second ElevenLabs row
   is rough, because 10 credits is a small, rounded number. What a credit costs depends on the plan.
 

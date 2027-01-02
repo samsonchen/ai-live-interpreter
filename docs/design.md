@@ -414,12 +414,14 @@ charged for the tests ([calculation](m0-results.md#what-the-tests-cost)):
 | | An hour of speech |
 |---|---|
 | ElevenLabs | about 750 to 900 credits; list price $0.22 |
-| Claude Haiku 5.5 | $0.30 to $0.45 |
-| Together | about $0.50 to $0.70 |
+| Claude Haiku 5.5 | $0.20 (short sentences, measured) to $0.45 (continuous speech, estimated) |
+| Together | about $0.40 to $0.70 |
 
 - **Speech counts, not open microphones.** Core sends only speech to ElevenLabs. If people take turns, an hour's meeting has at
   most one hour of speech. If three people talk all the time, it has three.
-- Claude's part grows with the number of target languages: about $0.15 to $0.23 for each. ElevenLabs' part doesn't.
+- Claude's part grows with the number of target languages: about $0.10 to $0.23 for each. ElevenLabs' part doesn't.
+- **Noise and overheard speech count for ElevenLabs too.** In the first real tests, with two devices in one room, only 36% of the
+  sound sent became captions. ElevenLabs then costs almost three times as much for each hour of captions.
 - Listeners cost nothing extra if somebody already reads that language.
 - Use these numbers for planning only. Prices were read on 2027-01-01, and a long session hasn't been measured yet.
 
