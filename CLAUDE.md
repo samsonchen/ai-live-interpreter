@@ -69,7 +69,8 @@ This repository is **public**.
 
 - Plain HTML, CSS and ES modules. No build step and no CDN. System fonts.
 - Show user text with `textContent` only. No `confirm()` dialogs.
-- Use the Course Deck design tokens as CSS variables, light theme (see simple-ars `docs/design-plan.md` §11).
+- Phone and host pages use the Course Deck design tokens as CSS variables, light theme (see simple-ars `docs/design-plan.md` §11).
+  Console uses the tokens and components of simple-ars Console (`console/docs/redesign/design.md` there).
 - The joiner page stays small and fast on an ordinary phone. The mute button is its biggest control.
 
 ## Console (`console/`)
@@ -84,14 +85,14 @@ A separate project with its own `pyproject.toml`, `uv.lock`, version, changelog,
 
 ## Commands
 
-Some are still planned: `--check` comes with M5, Console with M6. Correct them here if they change.
+Correct them here if they change.
 
 ```bash
 uv sync
 uv run ai-live-interpreter --tunnel none          # same network only; browsers warn about the certificate
 uv run ai-live-interpreter --tunnel quick         # also a temporary public address
 uv run ai-live-interpreter --cloudflare-tunnel-config FILE   # the host's own named tunnel, with its fixed address
-uv run ai-live-interpreter --check                # test keys, models and cloudflared, then exit
+uv run ai-live-interpreter --check                # test keys, models and cloudflared, then exit; costs a tiny amount
 uv run pytest                                     # no network and no keys needed
 uv run tools/browser_check.py                     # the pages in a real Chrome, with scripted speech
 uv run tools/tunnel_check.py                      # the same through a real temporary public address
@@ -100,6 +101,8 @@ uv run ai-live-interpreter --stt fake --translator fake   # try it without keys
 uv run ai-live-interpreter --stt local --translator local # the host's own servers, set in .env
 uv run --project console ai-live-interpreter-console
 uv run --directory console pytest
+uv run --directory console --with playwright tools/ui_check.py   # Console's page in a real Chrome, with a stand-in for Core
+uv run console/tools/package.py                   # Console's zips for macOS and Windows
 ```
 
 ## Testing

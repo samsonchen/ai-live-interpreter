@@ -15,6 +15,10 @@ Chinese is always Traditional Chinese.
   join while the program runs. The address is new at every start. Cloudflare offers this for testing only.
 - **Through your own fixed address**, with a Cloudflare named tunnel: see [below](#your-own-address).
 
+## Without a terminal
+
+[The console](console/README.md) has a page for settings, keys, start and stop, on macOS and Windows.
+
 ## Try it
 
 You need [uv](https://docs.astral.sh/uv/), an ElevenLabs API key and a Claude API key.

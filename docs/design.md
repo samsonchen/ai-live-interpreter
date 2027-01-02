@@ -669,7 +669,11 @@ English and Traditional Chinese.
 - **cloudflared:** find it, or offer to download it.
 - **Problems:** each `TUNNEL_JSON` or setup code becomes a sentence with the next step, in both languages.
 
-It starts Core as a child process, reads its JSON lines and stops it cleanly. It must not import Core's room, pipeline
+Areas, as in simple-ars Console (D24): **Session** (start, progress, links, stop), **Settings**, **About**. First it asks for the language.
+
+It starts Core as a child process with `--stop-when-stdin-closes`, reads its JSON lines and stops it by closing its input, so Core also ends
+if Console crashes. Core gets no `AI_INTERPRETER_*` variables from outside: what the page shows is what Core uses. The **Test** buttons
+run `--check`. The port for a named tunnel comes from its config file. It must not import Core's room, pipeline
 or provider code. Data folder: the usual per-user place on each system, holding `settings.json` (no secrets) and `.env`
 (readable only by the user where the system supports it).
 

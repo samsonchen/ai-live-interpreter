@@ -29,6 +29,7 @@ Don't reopen a settled decision without asking Samson. Add new ones at the end w
 | D21 | A sentence in a language that nobody in the room uses, or that several others use, belongs to nobody (changed by D23). It is shown without a name, as original and translation. | The program knows phones, not voices, so no phone may claim it. In such conversations some things are said in another language, mostly English, and the original wording matters. |
 | D22 | The named tunnel is chosen with `--cloudflare-tunnel-config FILE`, not `--tunnel named` | The same option as in simple-ars. |
 | D23 | The language of the words decides who said them and into which languages they go, not the phone that heard them. If it isn't the phone's language and exactly one other person uses it, the sentence is theirs. | Phones close together pick up each other's people, and a device may not hear its own user, for example because of echo cancellation. Accepted: if somebody speaks another person's language, it appears under that person's name. |
+| D24 | Console looks and works like simple-ars Console: its design tokens, sidebar, one panel to start, settings in sections, areas named for the task. Only pages for phones and the host use Course Deck. | Samson asked for the same design concept (2027-01-02). |
 
 ## Open
 
