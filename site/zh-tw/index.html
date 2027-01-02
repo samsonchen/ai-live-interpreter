@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 即時口譯：說自己的語言，也用自己的語言讀懂大家</title>
+<meta name="description" content="免費、開放原始碼的程式，讓說不同語言的人一起對話。大家掃描 QR code、說話，就能在自己的手機上，以自己的語言即時閱讀別人說的話。程式在您的電腦上執行。">
+<link rel="alternate" hreflang="en" href="https://samsonchen.github.io/ai-live-interpreter/">
+<link rel="alternate" hreflang="zh-Hant-TW" href="https://samsonchen.github.io/ai-live-interpreter/zh-tw/">
+<link rel="stylesheet" href="../style.css">
+<script src="../menu.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">AI 即時口譯</a>
+    <nav id="site-nav">
+      <a href="#how">使用方式</a>
+      <a href="#languages">語言</a>
+      <a href="#cost">費用</a>
+      <a href="#privacy">隱私</a>
+      <a href="quick-start.html">快速入門</a>
+    </nav>
+    <button class="menu-btn" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="選單"><span></span><span></span><span></span></button>
+    <a class="lang" href="../" hreflang="en" lang="en">English</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <p class="badge"><b>免費</b> · <b>開放原始碼</b> · MIT 授權</p>
+    <h1>每個人都說自己的語言，也用自己的語言讀懂大家。</h1>
+    <p class="lead">把手機放在桌上，開始說話。每支手機都會以主人選擇的語言，即時顯示別人說的話。掃描 QR code 就能加入，不用安裝 App，也不用建立帳號。</p>
+    <div class="cta">
+      <a class="btn primary" href="quick-start.html">快速入門</a>
+      <a class="btn" href="https://github.com/samsonchen/ai-live-interpreter/releases">下載 Mac 或 Windows 版</a>
+      <a class="btn" href="https://github.com/samsonchen/ai-live-interpreter">GitHub 原始碼</a>
+    </div>
+    <div class="phones">
+      <div class="phone"><img src="../img/phone-zh-TW.png" width="780" height="1400" alt="美玲的手機，使用繁體中文。別人用日文和英文說的話以中文顯示，美玲自己說的話在右邊。"></div>
+      <div class="phone"><img src="../img/phone-ja.png" width="780" height="1400" alt="同一段對話，在設定為日文的手機上。"></div>
+      <div class="phone"><img src="../img/phone-en.png" width="780" height="1400" alt="同一段對話，在設定為英文的手機上。"></div>
+    </div>
+    <p class="note">三支手機上的同一段對話。灰色的句子還沒有說完。</p>
+  </div>
+
+  <section id="what">
+    <h2>適合什麼場合</h2>
+    <p class="sub">和外國訪客開會、和另一半的家人吃飯、來自不同國家的專案團隊。</p>
+    <ul class="points three">
+      <li><b>語言可以任意組合</b>三個人、三種語言、一段對話。每個人只要選擇一次。</li>
+      <li><b>像聊天一樣閱讀</b>自己說的話在右邊，別人說的話在左邊，並標示名字。</li>
+      <li><b>邊說邊看</b>對方還在說話時，翻譯就會出現；句子說完後會再修正。</li>
+      <li><b>聲音被別的手機收到</b>放在同一張桌上的手機會收到彼此的聲音。程式會依照語言，把句子放在正確的人名下。</li>
+      <li><b>一個大大的靜音按鈕</b>每個人控制自己的麥克風。主持人可以讓手機靜音，但不能替別人開啟麥克風。</li>
+      <li><b>在您的電腦上執行</b>不需要註冊任何服務。由誰辨識語音、由誰翻譯，都由您選擇，可以用雲端，也可以用自己的伺服器。</li>
+    </ul>
+  </section>
+
+  <section id="how">
+    <h2>使用方式</h2>
+    <p class="sub">由一個人當主持人，在 Mac 或 Windows 電腦上執行程式。其他人只需要手機。</p>
+    <div class="grid2">
+      <figure><img class="shot" src="../img/zh-TW/console-start.png" width="2080" height="1120" alt="主控台的「活動」頁面：語音辨識使用 ElevenLabs，翻譯使用 Claude，手機透過主持人自己的網址加入，還有「開始活動」按鈕。">
+        <figcaption><b>1. 開始活動。</b>主控台是瀏覽器中的一個頁面。金鑰只要填一次，之後按一個按鈕就能開始。</figcaption></figure>
+      <figure><img class="shot" src="../img/zh-TW/host.png" width="2400" height="1600" alt="主持頁面：要掃描的 QR code、已加入的三個人和他們的語言，以及讓他們靜音的按鈕。">
+        <figcaption><b>2. 顯示 QR code。</b>主持頁面會顯示誰已加入、使用什麼語言，以及誰的麥克風開著。</figcaption></figure>
+      <figure><div class="phone phone-alone"><img src="../img/zh-TW/phone-join.png" width="780" height="1400" alt="手機上的加入頁面：八種語言可以選擇、名字欄位和「加入」按鈕。"></div>
+        <figcaption><b>3. 選擇語言並加入。</b>頁面直接在手機的瀏覽器中開啟。</figcaption></figure>
+      <figure><div class="phone phone-alone"><img src="../img/phone-zh-TW.png" width="780" height="1400" alt="對話進行中的手機，麥克風已開啟。"></div>
+        <figcaption><b>4. 說話。</b>把手機放在自己面前，不用時請靜音。</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="languages">
+    <h2>語言</h2>
+    <p>繁體中文（台灣）、英文、日文、韓文、印尼文、越南文、西班牙文和德文，可以任意組合。手機頁面有全部八種語言；主控台和主持頁面有繁體中文和英文。</p>
+    <p class="note">目前我們只測量過中文、日文和英文。其他語言請先試用，再正式使用。</p>
+  </section>
+
+  <section id="services">
+    <h2>使用雲端，或自己的伺服器</h2>
+    <p class="sub">語音辨識和翻譯可以分別選擇。</p>
+    <div class="tablewrap"><table>
+      <tr><th></th><th>雲端</th><th>您自己的伺服器</th></tr>
+      <tr><th>語音辨識</th><td>ElevenLabs，使用您自己的金鑰</td><td rowspan="2">任何使用 OpenAI 相容介面的伺服器，例如 vLLM</td></tr>
+      <tr><th>翻譯</th><td>Claude，使用您自己的金鑰</td></tr>
+    </table></div>
+    <p class="note">如果您的伺服器有 NVIDIA 顯示卡：<a href="https://github.com/samsonchen/ai-live-interpreter/blob/main/docs/local-qwen3-asr.zh-TW.md">使用 Qwen3-ASR 辨識語音的逐步說明</a>。</p>
+  </section>
+
+  <section id="cost">
+    <h2>費用</h2>
+    <p>程式是免費的。使用雲端服務時，三種語言、一小時的說話時間大約 <b>0.40 到 0.70 美元</b>，由您直接付給 ElevenLabs 和 Anthropic。每多一種語言，大約增加 0.10 到 0.23 美元。這是根據短時間測試的估計，前幾次使用後請查看您的帳戶。</p>
+    <p>安靜時不會傳送聲音，但背景噪音會傳送，也會產生費用，所以沒有人使用的手機請靜音。使用自己的伺服器則不需要付費的金鑰。</p>
+  </section>
+
+  <section id="privacy">
+    <h2>隱私</h2>
+    <ul class="points three">
+      <li><b>聲音不會儲存</b>文字只保留在您電腦的記憶體中，活動結束後就消失。</li>
+      <li><b>由您選擇交給誰</b>大家說的話會傳送到您選擇的服務，每支手機在加入前都會看到服務的名稱。</li>
+      <li><b>金鑰留在您身邊</b>金鑰存放在您的電腦上，頁面不會再次顯示。</li>
+    </ul>
+    <p class="note">手機透過 Cloudflare 連到您的電腦；在同一個網路上時，也可以直接連線。活動進行期間，任何知道連結的人都能加入。</p>
+  </section>
+
+  <section id="start">
+    <h2>開始使用</h2>
+    <p>下載程式、填入兩把金鑰，再按 <b>開始活動</b>。<a href="quick-start.html">快速入門</a>會說明每個步驟。</p>
+    <p>使用 Linux，或偏好終端機？請看 <a href="https://github.com/samsonchen/ai-live-interpreter#with-a-terminal">README</a>（英文）。</p>
+  </section>
+</main>
+
+<footer><div class="wrap">AI 即時口譯，作者 Samson Chen · MIT 授權 · <a href="https://github.com/samsonchen/ai-live-interpreter">原始碼</a> · <a href="https://github.com/samsonchen/ai-live-interpreter/issues">回報問題</a> · 同一位作者的作品：<a href="https://samsonchen.github.io/simple-ars/zh-tw/">simple-ars</a>，演講用的即時投票</div></footer>
+</body>
+</html>

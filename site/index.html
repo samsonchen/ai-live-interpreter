@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Live Interpreter: talk in your language, read everyone in yours</title>
+<meta name="description" content="A free, open-source program for conversations between people who speak different languages. Everyone scans a QR code, talks, and reads the others live in their own language on their own phone. It runs on your computer.">
+<link rel="alternate" hreflang="en" href="https://samsonchen.github.io/ai-live-interpreter/">
+<link rel="alternate" hreflang="zh-Hant-TW" href="https://samsonchen.github.io/ai-live-interpreter/zh-tw/">
+<link rel="stylesheet" href="style.css">
+<script src="menu.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">AI Live Interpreter</a>
+    <nav id="site-nav">
+      <a href="#how">How it works</a>
+      <a href="#languages">Languages</a>
+      <a href="#cost">Cost</a>
+      <a href="#privacy">Privacy</a>
+      <a href="quick-start.html">Quick start</a>
+    </nav>
+    <button class="menu-btn" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Menu"><span></span><span></span><span></span></button>
+    <a class="lang" href="zh-tw/" hreflang="zh-Hant-TW" lang="zh-Hant-TW">中文</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <p class="badge"><b>Free</b> · <b>Open source</b> · MIT License</p>
+    <h1>Everyone talks in their own language, and reads everyone else in it.</h1>
+    <p class="lead">Put your phones on the table and talk. Each phone shows what the others say, live, in the language its owner chose. People join by scanning a QR code: no app to install, no account to make.</p>
+    <div class="cta">
+      <a class="btn primary" href="quick-start.html">Quick start</a>
+      <a class="btn" href="https://github.com/samsonchen/ai-live-interpreter/releases">Download for Mac or Windows</a>
+      <a class="btn" href="https://github.com/samsonchen/ai-live-interpreter">Source on GitHub</a>
+    </div>
+    <div class="phones">
+      <div class="phone"><img src="img/phone-en.png" width="780" height="1400" alt="Emma's phone, in English. What the others said in Chinese and Japanese appears in English; Emma's own sentence is on the right."></div>
+      <div class="phone"><img src="img/phone-ja.png" width="780" height="1400" alt="The same conversation on a phone set to Japanese."></div>
+      <div class="phone"><img src="img/phone-zh-TW.png" width="780" height="1400" alt="The same conversation on a phone set to Traditional Chinese."></div>
+    </div>
+    <p class="note">The same conversation on three phones. The gray sentence is still being said.</p>
+  </div>
+
+  <section id="what">
+    <h2>What it's for</h2>
+    <p class="sub">A meeting with visitors, a dinner with your partner's family, a project team from several countries.</p>
+    <ul class="points three">
+      <li><b>Any mix of languages</b>Three people, three languages, one conversation. Each person chooses once.</li>
+      <li><b>It reads like a chat</b>Your own words are on the right, the others are on the left with their names.</li>
+      <li><b>You see it while it is said</b>The translation appears while the person is still talking, and is corrected when the sentence ends.</li>
+      <li><b>Words on the wrong phone</b>Phones on one table hear each other's people. The program puts a sentence under the right person by its language.</li>
+      <li><b>One big mute button</b>Everyone controls their own microphone. The host can mute a phone, but never unmute it.</li>
+      <li><b>Runs on your computer</b>There is no service to sign up for. You choose who recognizes speech and who translates, in the cloud or on your own server.</li>
+    </ul>
+  </section>
+
+  <section id="how">
+    <h2>How it works</h2>
+    <p class="sub">One person is the host and runs the program on a Mac or a Windows PC. Everyone else needs only a phone.</p>
+    <div class="grid2">
+      <figure><img class="shot" src="img/en/console-start.png" width="2080" height="1120" alt="The console's Session page: speech recognition by ElevenLabs, translation by Claude, phones join at the host's own address, and a Start session button.">
+        <figcaption><b>1. Start a session.</b> The console is a page in your browser. You write in your keys once; after that it is one button.</figcaption></figure>
+      <figure><img class="shot" src="img/en/host.png" width="2400" height="1600" alt="The host page: a QR code to scan, the three people who joined with their languages, and buttons to mute them.">
+        <figcaption><b>2. Show the QR code.</b> The host page shows who has joined, in which language, and whose microphone is on.</figcaption></figure>
+      <figure><div class="phone phone-alone"><img src="img/en/phone-join.png" width="780" height="1400" alt="The join page on a phone: eight languages to choose from, a field for the name, and a Join button."></div>
+        <figcaption><b>3. Choose a language and join.</b> The page opens in the phone's browser.</figcaption></figure>
+      <figure><div class="phone phone-alone"><img src="img/phone-en.png" width="780" height="1400" alt="A phone during the conversation, with the microphone on."></div>
+        <figcaption><b>4. Talk.</b> Lay the phone in front of you. Mute it while you don't need it.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="languages">
+    <h2>Languages</h2>
+    <p>English, Traditional Chinese (Taiwan), Japanese, Korean, Indonesian, Vietnamese, Spanish and German, in any combination. The pages for phones are in all eight; the console and the host page are in English and Traditional Chinese.</p>
+    <p class="note">So far we have measured Chinese, Japanese and English. Try the others before you rely on them.</p>
+  </section>
+
+  <section id="services">
+    <h2>In the cloud, or on your own server</h2>
+    <p class="sub">Speech recognition and translation are chosen separately.</p>
+    <div class="tablewrap"><table>
+      <tr><th></th><th>In the cloud</th><th>Your own server</th></tr>
+      <tr><th>Speech recognition</th><td>ElevenLabs, with your own key</td><td rowspan="2">Any server with the OpenAI-compatible interface, such as vLLM</td></tr>
+      <tr><th>Translation</th><td>Claude, with your own key</td></tr>
+    </table></div>
+    <p class="note">For a server with an NVIDIA graphics card: <a href="https://github.com/samsonchen/ai-live-interpreter/blob/main/docs/local-qwen3-asr.md">speech recognition with Qwen3-ASR, step by step</a>.</p>
+  </section>
+
+  <section id="cost">
+    <h2>What it costs</h2>
+    <p>The program is free. With the cloud services, an hour of speech in three languages costs about <b>$0.40 to $0.70</b>, which you pay directly to ElevenLabs and Anthropic. Each further language adds about $0.10 to $0.23. This is an estimate from short tests, so check your accounts after the first sessions.</p>
+    <p>Silence is not sent. Background noise is, and it costs money too, so mute phones that nobody is using. Your own server needs no paid key.</p>
+  </section>
+
+  <section id="privacy">
+    <h2>Privacy</h2>
+    <ul class="points three">
+      <li><b>Sound is never saved</b>The text stays in your computer's memory only until the session ends.</li>
+      <li><b>You choose who hears it</b>What people say goes to the services you chose, and each phone names them before joining.</li>
+      <li><b>Keys stay with you</b>They are kept on your computer, and the page never shows them again.</li>
+    </ul>
+    <p class="note">Phones reach your computer through Cloudflare, or directly when they are on the same network. Anyone who has the link can join while the session runs.</p>
+  </section>
+
+  <section id="start">
+    <h2>Start</h2>
+    <p>Download the program, write in two keys, press <b>Start session</b>. The <a href="quick-start.html">quick start</a> shows each step.</p>
+    <p>On Linux, or prefer a terminal? See the <a href="https://github.com/samsonchen/ai-live-interpreter#with-a-terminal">README</a>.</p>
+  </section>
+</main>
+
+<footer><div class="wrap">AI Live Interpreter by Samson Chen · MIT License · <a href="https://github.com/samsonchen/ai-live-interpreter">Source</a> · <a href="https://github.com/samsonchen/ai-live-interpreter/issues">Report a problem</a> · From the same author: <a href="https://samsonchen.github.io/simple-ars/">simple-ars</a>, live polls for talks</div></footer>
+</body>
+</html>

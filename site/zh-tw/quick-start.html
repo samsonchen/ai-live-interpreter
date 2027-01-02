@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>快速入門：AI 即時口譯</title>
+<meta name="description" content="下載、填入兩把金鑰、開始活動、顯示 QR code：如何在 Mac 或 Windows 電腦上使用 AI 即時口譯。">
+<link rel="alternate" hreflang="en" href="https://samsonchen.github.io/ai-live-interpreter/quick-start.html">
+<link rel="alternate" hreflang="zh-Hant-TW" href="https://samsonchen.github.io/ai-live-interpreter/zh-tw/quick-start.html">
+<link rel="stylesheet" href="../style.css">
+<script src="../menu.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./">AI 即時口譯</a>
+    <nav id="site-nav">
+      <a href="./">介紹</a>
+      <a href="#steps">步驟</a>
+      <a href="#table">在桌上使用</a>
+      <a href="#join">手機如何加入</a>
+      <a href="#help">問題處理</a>
+    </nav>
+    <button class="menu-btn" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="選單"><span></span><span></span><span></span></button>
+    <a class="lang" href="../quick-start.html" hreflang="en" lang="en">English</a>
+  </div>
+</header>
+
+<main class="wrap">
+<div class="hero">
+    <h1>快速入門</h1>
+    <p class="lead">從下載到第一次對話，在 Mac 或 Windows 電腦上，不需要終端機。</p>
+  </div>
+
+  <section id="need">
+    <h2>需要準備</h2>
+    <ul>
+      <li>一台可以上網的 Mac 或 Windows 電腦。</li>
+      <li>語音辨識用的 <a href="https://elevenlabs.io/app/settings/api-keys">ElevenLabs API 金鑰</a>，和翻譯用的 <a href="https://platform.claude.com/settings/keys">Claude API 金鑰</a>。大家說話時，這兩項服務都會產生費用（<a href="./#cost">大約多少</a>）。在您自己的伺服器上執行的部分不需要這些金鑰。</li>
+      <li>每個人一支手機。</li>
+    </ul>
+  </section>
+
+  <section id="steps">
+    <h2>步驟</h2>
+    <ol class="steps">
+      <li><b>下載。</b>在 <a href="https://github.com/samsonchen/ai-live-interpreter/releases">Releases 頁面</a>下載適合您電腦的最新 zip 檔：<code>…-mac.zip</code> 或 <code>…-windows.zip</code>，然後解壓縮。</li>
+      <li><b>啟動。</b>
+        <ul>
+          <li><b>Mac：</b>按兩下 <b>AI Live Interpreter</b>，如果 macOS 詢問，請選擇 <b>打開</b>。</li>
+          <li><b>Windows：</b>按兩下 <b>Start AI Live Interpreter.bat</b>。如果 Windows 表示已保護您的電腦，請選擇 <b>其他資訊</b>，再選擇 <b>仍要執行</b>。</li>
+        </ul>
+        第一次啟動會安裝需要的程式，要花幾分鐘。接著主控台會在瀏覽器中開啟。請讓另一個視窗保持開啟。</li>
+      <li><b>填入金鑰。</b>選擇 <b>設定</b>，貼上每一把金鑰，然後選擇 <b>儲存並測試</b>。
+        <img class="shot" src="../img/zh-TW/console-settings.png" width="2080" height="1480" alt="「設定」頁面：語音辨識選擇 ElevenLabs，翻譯選擇 Claude，各有金鑰欄位和「儲存並測試」按鈕。"></li>
+      <li><b>開始活動。</b>選擇 <b>活動</b>。如果需要 cloudflared，請選擇 <b>下載 cloudflared</b>。接著選擇 <b>開始活動</b>。在 Windows 上，如果出現防火牆視窗，請選擇 <b>允許</b>。
+        <img class="shot" src="../img/zh-TW/console-running.png" width="2080" height="1120" alt="進行中的活動：「開啟主持頁面」按鈕和手機用的連結。"></li>
+      <li><b>顯示 QR code。</b>等到手機用的連結準備好，再選擇 <b>開啟主持頁面</b>。
+        <img class="shot" src="../img/zh-TW/host.png" width="2400" height="1600" alt="主持頁面，顯示 QR code 和已加入的人。"></li>
+      <li><b>加入並說話。</b>請大家掃描 QR code、選擇語言、輸入名字，並允許使用麥克風。</li>
+      <li><b>結束。</b>選擇 <b>停止活動</b>，再關閉另一個視窗。</li>
+    </ol>
+  </section>
+
+  <section id="table">
+    <h2>在桌上使用</h2>
+    <ul>
+      <li>把手機放在主人面前。麥克風越近，文字越準確。</li>
+      <li>沒有人使用的手機請靜音。背景噪音也會產生費用，還可能出現沒有人說過的字。</li>
+      <li>如果某支手機一直收到旁邊的人說話，請在主人聆聽時靜音，或使用有麥克風的耳機。</li>
+      <li>人名、數字和日期可能會出錯，重要的內容請再確認一次。</li>
+    </ul>
+  </section>
+
+  <section id="join">
+    <h2>手機如何加入</h2>
+    <p>在 <b>設定</b> 中選擇。</p>
+    <div class="tablewrap"><table>
+      <tr><th>臨時網址</th><td>任何網路都能用，不需要帳號。每次的網址都不同，Cloudflare 也不保證服務品質。供試用。</td></tr>
+      <tr><th>我自己的網址</th><td>適合經常使用。網址固定不變，中斷後手機會自動重新連線。需要在 Cloudflare 上有網域。</td></tr>
+      <tr><th>只在同一個網路</th><td>不需要 tunnel，但每支手機的瀏覽器會先顯示警告，而且有些公共網路不允許裝置互相連線。</td></tr>
+    </table></div>
+
+    <h3 id="own-address">設定您自己的網址</h3>
+    <p>您需要一個 DNS 在 Cloudflare 上的網域，免費帳號就可以。這部分要用一次終端機，並且先<a href="https://developers.cloudflare.com/tunnel/downloads/">安裝 cloudflared</a>。請換成您自己的名稱：</p>
+    <pre><code>cloudflared tunnel login
+cloudflared tunnel create my-tunnel
+cloudflared tunnel route dns my-tunnel talk.example.com</code></pre>
+    <p>第二個指令會顯示 tunnel 的 ID 和憑證檔的路徑。接著在您使用者資料夾的 <code>.cloudflared</code> 資料夾中，建立檔案 <code>my-tunnel.yml</code>。檔名可以自己取，但不能是 <code>config.yml</code> 或 <code>config.yaml</code>。</p>
+    <pre><code>tunnel: &lt;tunnel 的 ID&gt;
+credentials-file: &lt;憑證檔的路徑&gt;
+ingress:
+  - hostname: talk.example.com
+    service: http://127.0.0.1:8000
+  - service: http_status:404</code></pre>
+    <p>在主控台開啟 <b>設定</b>，選擇 <b>我自己的網址</b>，再按 <b>選擇檔案…</b>，選取這個檔案。</p>
+    <img class="shot" src="../img/zh-TW/console-tunnel.png" width="2080" height="1480" alt="「設定」中的「手機如何加入」：已選擇「我自己的網址」，有「選擇檔案」和「匯入 zip 檔」按鈕。">
+
+    <h3 id="zip">在另一台電腦上使用</h3>
+    <p>把 <code>my-tunnel.yml</code> 和 <code>&lt;tunnel 的 ID&gt;.json</code> 這兩個檔案壓縮成一個 zip 檔。在另一台電腦上按 <b>匯入 zip 檔…</b>，主控台會把檔案放到正確的位置；如果要取代內容不同的檔案，會先詢問您。</p>
+    <p>請妥善保管 zip 檔和 <code>.json</code> 檔，不要給別人看到：拿到的人就能使用您的網址。同一個 tunnel 一次只在一台電腦上使用。</p>
+  </section>
+
+  <section id="help">
+    <h2>如果無法使用</h2>
+    <ul>
+      <li>頁面會說明問題和下一步該做什麼。</li>
+      <li><b>手機無法使用麥克風。</b>請在瀏覽器的設定中允許這個頁面使用麥克風，再重新載入頁面。沒有麥克風仍然可以閱讀。</li>
+      <li><b>同一個網路上的手機無法開啟連結（Windows）。</b>防火牆在這個網路上封鎖了 Python。請改用臨時網址，或在 <b>Windows 安全性 &gt; 防火牆與網路保護 &gt; 允許應用程式通過防火牆</b> 中允許 Python。</li>
+      <li><b>意外停止。</b>選擇 <b>設定 &gt; 開啟資料夾</b>，再開啟 <code>logs</code>。<code>core.log</code> 會說明原因，裡面沒有金鑰、姓名或說話內容。</li>
+      <li>還是無法解決？請<a href="https://github.com/samsonchen/ai-live-interpreter/issues">回報問題</a>。</li>
+    </ul>
+  </section>
+
+  <section id="update">
+    <h2>更新</h2>
+    <p>關閉主控台，下載最新的 zip 檔，從新的資料夾啟動。您的設定和金鑰會保留，因為它們存放在您的使用者資料夾，不在解壓縮的資料夾中。</p>
+  </section>
+</main>
+
+<footer><div class="wrap">AI 即時口譯，作者 Samson Chen · MIT 授權 · <a href="https://github.com/samsonchen/ai-live-interpreter">原始碼</a> · <a href="https://github.com/samsonchen/ai-live-interpreter/issues">回報問題</a> · 同一位作者的作品：<a href="https://samsonchen.github.io/simple-ars/zh-tw/">simple-ars</a>，演講用的即時投票</div></footer>
+</body>
+</html>

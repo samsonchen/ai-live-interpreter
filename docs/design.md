@@ -669,7 +669,7 @@ English and Traditional Chinese.
 - **cloudflared:** find it, or offer to download it.
 - **Problems:** each `TUNNEL_JSON` or setup code becomes a sentence with the next step, in both languages.
 
-Areas, as in simple-ars Console (D24): **Session** (start, progress, links, stop), **Settings**, **About**. It starts in the
+Areas, as in simple-ars Console (D24): **Session** (start, progress, links, stop), **Settings**, **About**. The Session page shows what is chosen but changes nothing (D26). It starts in the
 computer's language, without asking; the sidebar has the control to change it.
 
 It starts Core as a child process with `--stop-when-stdin-closes`, reads its JSON lines and stops it by closing its input, so Core also ends
@@ -678,8 +678,11 @@ run `--check`. The port for a named tunnel comes from its config file. It must n
 or provider code. Data folder: the usual per-user place on each system, holding `settings.json` (no secrets) and `.env`
 (readable only by the user where the system supports it).
 
-First-version packaging **(call)**: a zip with a start file for each system, which sets up the environment with `uv`. A
-signed Mac app, as simple-ars has, can follow later.
+A named tunnel can also be imported as a zip of its config and credentials files. They go into `~/.cloudflared`, readable only by the user;
+Console asks before replacing a different file.
+
+Packaging, as in simple-ars (D25): a zip with a start file for Windows and a signed, notarized app for macOS. Both set up the
+environment with `uv`.
 
 ## 15. When things go wrong
 

@@ -1,5 +1,7 @@
 # 快速入門
 
+有圖片的版本：[samsonchen.github.io/ai-live-interpreter/zh-tw](https://samsonchen.github.io/ai-live-interpreter/zh-tw/quick-start.html)
+
 ## 需要準備
 
 - 一台可以上網的 Mac 或 Windows 電腦。
@@ -11,8 +13,7 @@
 
 解壓縮檔案，然後開啟資料夾。
 
-- **Mac：** 按兩下 **Start AI Live Interpreter.command**。如果 macOS 表示無法檢查這個檔案，請開啟 **系統設定 > 隱私權與安全性**，往下捲動，
-  選擇 **強制打開**。只需要做一次。
+- **Mac：** 按兩下 **AI Live Interpreter**，如果 macOS 詢問，請選擇 **打開**。
 - **Windows：** 按兩下 **Start AI Live Interpreter.bat**。如果 Windows 表示已保護您的電腦，請選擇 **其他資訊**，再選擇 **仍要執行**。
 
 第一次啟動會安裝需要的程式，要花幾分鐘。接著瀏覽器會開啟一個頁面。請讓另一個視窗保持開啟。
@@ -35,7 +36,8 @@
 在 **設定** 中選擇：
 
 - **臨時網址：** 任何網路都能用，每次的網址都不同。供試用。
-- **我自己的網址：** 網址固定不變，中斷後手機會自動重新連線。需要在 Cloudflare 上有網域。
+- **我自己的網址：** 網址固定不變，中斷後手機會自動重新連線。需要在 Cloudflare 上有網域：
+  [設定方式](https://samsonchen.github.io/ai-live-interpreter/zh-tw/quick-start.html#own-address)。拿到的是 zip 檔？請按 **匯入 zip 檔…**。
 - **只在同一個網路：** 不需要 tunnel，但每支手機的瀏覽器會先顯示警告。
 
 ## 如果無法使用

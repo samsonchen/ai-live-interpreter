@@ -30,6 +30,8 @@ Don't reopen a settled decision without asking Samson. Add new ones at the end w
 | D22 | The named tunnel is chosen with `--cloudflare-tunnel-config FILE`, not `--tunnel named` | The same option as in simple-ars. |
 | D23 | The language of the words decides who said them and into which languages they go, not the phone that heard them. If it isn't the phone's language and exactly one other person uses it, the sentence is theirs. | Phones close together pick up each other's people, and a device may not hear its own user, for example because of echo cancellation. Accepted: if somebody speaks another person's language, it appears under that person's name. |
 | D24 | Console looks and works like simple-ars Console: its design tokens, sidebar, one panel to start, settings in sections, areas named for the task. Only pages for phones and the host use Course Deck. | Samson asked for the same design concept (2027-01-02). |
+| D25 | The first release has a signed Mac app, a website in English and Traditional Chinese on GitHub Pages, and no visitor statistics. Replaces the second half of D15. | Samson asked for the website and for version 1 (2027-01-02). The signing of simple-ars could be used as it was. Without an app, macOS makes people approve the file in System Settings. |
+| D26 | Console changes settings in one place only, the Settings page. The Session page shows them without links. | Samson's request (2027-01-02). |
 
 ## Open
 

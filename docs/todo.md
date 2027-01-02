@@ -67,8 +67,16 @@ Start with `--tunnel quick`, or without it on the same network.
 - [ ] Windows: in Chinese, without uv, as a user without administrator rights, with the "Windows protected your PC" warning, and the
       text for too many temporary addresses.
 - [ ] Somebody who uses no terminal goes from the zip to a running session, with only the guide: on a Mac and on Windows.
-- [ ] The release script of Console, and its changelog. Until then `console/tools/package.py` makes the zips.
-- [ ] A signed Mac app, so that macOS doesn't warn.
+- [x] The release scripts and changelogs, a signed Mac app, the import of a tunnel's zip (2027-01-02).
+- [ ] The first signed Mac app: opened by double-click from a downloaded zip, on a Mac that has never run it.
+
+## First release
+
+- [ ] Samson: repository **Settings > Pages > Source: GitHub Actions**, once. Without it the website is not published.
+- [ ] Samson: `uv run python tools/release.py major`, then `uv run --directory console python tools/release.py major`
+  ([guide](releasing.md)).
+- [ ] Open the links to the website from a phone, from About, and from the README.
+- [ ] The acceptance list in [plan.md](plan.md#m7-three-systems-documents-acceptance): what is not done before the first release.
 
 ## Later
 
