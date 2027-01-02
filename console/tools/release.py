@@ -71,6 +71,12 @@ AI_TIMEOUT = 300  # seconds; one Sonnet call over a few dozen commit subjects
 LAUNCHERS = ("Start AI Live Interpreter.bat",)
 QUICK_STARTS = (("quick-start.md", "Quick start.html", "en"), ("quick-start.zh-TW.md", "快速入門.html", "zh-Hant-TW"))
 
+FIRST = """
+
+This is the first release. Nobody has used an earlier version, so write only "### New", with at most 10 bullets
+that say what the program can do now. Leave out everything that was changed or repaired on the way.
+"""
+
 AI_PROMPT = """You write the changelog section for one release of the AI Live Interpreter Console, a program
 people start by double-clicking. On a page in the browser of their own computer they choose services, write in
 keys, and start and stop a session, in which others talk and read each other live in their own language on their
@@ -179,10 +185,12 @@ def missing_from_github(git_fn: Callable[..., str] = git) -> list[str] | None:
         return None
 
 
-def ai_summary(notes: str, commits: list[str], run: Callable[..., subprocess.CompletedProcess] = subprocess.run
-               ) -> str | None:
+def ai_summary(notes: str, commits: list[str], run: Callable[..., subprocess.CompletedProcess] = subprocess.run,
+               first: bool = False) -> str | None:
     """Ask `claude -p` for a grouped, readable summary. None (with a message) on any failure."""
     prompt = AI_PROMPT.format(notes=notes or "(none)", commits="\n".join(commits) or "(none)")
+    if first:
+        prompt += FIRST
     args = ["claude", "-p", "--model", "sonnet", "--tools", "", "--strict-mcp-config",
             "--no-session-persistence", "--output-format", "json"]
     print("Asking claude -p to write the changelog summary...", file=sys.stderr)
@@ -504,7 +512,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT, *,
         fail(f"no console commits since the last release, nothing under \"{UNRELEASED}\" and the same interpreter "
              f"core ({core_now}): nothing to release.")
 
-    summary = None if args.no_ai or not (commits or notes) else ai_summary(notes, commits)
+    summary = None if args.no_ai or not (commits or notes) else ai_summary(notes, commits, first=start is None)
     section = build_section(new, date.today().isoformat(), notes, commits, summary, core)
     print(f"Console release {old} -> {new}\n\n{section}\n")
     if not core:

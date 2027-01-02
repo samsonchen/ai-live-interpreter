@@ -46,6 +46,12 @@ UNRELEASED = "## Unreleased"
 VERSION_RE = re.compile(r'^version = "(\d+)\.(\d+)\.(\d+)"$', re.M)
 RELEASE_SUBJECT = re.compile(r"^Release \d+\.\d+\.\d+$")
 AI_TIMEOUT = 300  # seconds; one Sonnet call over a few dozen commit subjects
+FIRST = """
+
+This is the first release. Nobody has used an earlier version, so write only "### New", with at most 10 bullets
+that say what the program can do now. Leave out everything that was changed or repaired on the way.
+"""
+
 AI_PROMPT = """You write the changelog section for one release of AI Live Interpreter, a program that shows
 live captions between languages: a host runs it on their own computer, people join on their phones by QR code,
 talk, and read each other in their own language. The readers are people who run the program, not its developers.
@@ -132,11 +138,13 @@ def missing_from_github(git_fn: Callable[..., str] = git) -> list[str] | None:
         return None
 
 
-def ai_summary(notes: str, commits: list[str], run: Callable[..., subprocess.CompletedProcess] = subprocess.run
-               ) -> str | None:
+def ai_summary(notes: str, commits: list[str], run: Callable[..., subprocess.CompletedProcess] = subprocess.run,
+               first: bool = False) -> str | None:
     """Ask `claude -p` for a grouped, readable summary of the release. None (with a message) on any
     failure, so the caller falls back to the plain list."""
     prompt = AI_PROMPT.format(notes=notes or "(none)", commits="\n".join(commits) or "(none)")
+    if first:
+        prompt += FIRST
     args = ["claude", "-p", "--model", "sonnet", "--tools", "", "--strict-mcp-config",
             "--no-session-persistence", "--output-format", "json"]
     print("Asking claude -p to write the changelog summary...", file=sys.stderr)
@@ -239,7 +247,7 @@ def main() -> None:
         fail(f"no commits since the last release and nothing under \"{UNRELEASED}\": nothing to release.")
 
     heading = f"## {new} — {date.today().isoformat()}"
-    summary = None if args.no_ai else ai_summary(notes, commits)
+    summary = None if args.no_ai else ai_summary(notes, commits, first=start is None)
     section = build_section(heading, notes, commits, summary)
     print(f"Release {old} -> {new}\n\n{section}\n")
     waiting = unpushed()

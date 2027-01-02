@@ -112,3 +112,10 @@ def test_commit_list_skips_console_and_site_only_commits(tmp_path, monkeypatch):
     monkeypatch.setattr(release, "ROOT", tmp_path)
     subjects = [line.split(" (")[0] for line in release.commits_since("start")]
     assert subjects == ["- Core only", "- Both", "- Both again"]
+
+
+def test_first_release_lists_no_repairs():
+    run, calls = fake_run(result="### New\n\n- It works.")
+    release.ai_summary("", COMMITS, run=run, first=True)
+    release.ai_summary("", COMMITS, run=run)
+    assert ["This is the first release" in kw["input"] for _, kw in calls] == [True, False]
