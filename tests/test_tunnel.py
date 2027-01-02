@@ -69,6 +69,13 @@ def test_gives_up_at_startup():
     assert [x for x, _ in seen].count(tunnel.STARTING) == tunnel.QuickTunnel.TRIES and "429" in quick.last_error
 
 
+@pytest.mark.parametrize("line, code", [("quick tunnel provisioning failed with status 429", "too_many_requests"),
+                                        ("x ERR error code: 1015", "too_many_requests"), ("x INF 429 things", "cloudflared_ended")])
+def test_why_there_is_no_address(line, code):
+    _, quick, _ = asyncio.run(watch(f"import sys; print({line!r}, file=sys.stderr)", yes, lambda s: s[-1][0] == tunnel.FAILED))
+    assert quick.last_code == code and (code != "too_many_requests" or line in quick.last_error)
+
+
 def test_progress_until_it_works_for_the_first_time(monkeypatch):
     stages = []
 
@@ -81,7 +88,7 @@ def test_progress_until_it_works_for_the_first_time(monkeypatch):
     assert stages == [("tunnel_starting", 1), ("tunnel_testing", 1)]
     stages.clear()
     seen, quick, _ = asyncio.run(watch(NO_ADDRESS, yes, lambda s: s[-1][0] == tunnel.FAILED, make))
-    assert stages == [("tunnel_starting", n) for n in range(1, 6)] and quick.last_code == "cloudflared_ended"
+    assert stages == [("tunnel_starting", n) for n in range(1, 6)] and quick.last_code == "too_many_requests"
 
 
 def test_an_address_that_never_works(monkeypatch):

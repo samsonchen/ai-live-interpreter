@@ -34,6 +34,7 @@ ADDRESS_WITHIN = 40.0
 WAITS = (2, 4, 8, 16, 30)
 ECHOES = 5
 AUDIO_SIZE = 3212  # one frame: 100 ms of sound and its header
+TOO_MANY = re.compile(r"status 429|429 Too Many|error code: 1015")  # Cloudflare limits temporary addresses for each network
 EDGE = "api.trycloudflare.com"
 ADDRESS = re.compile(r"https://[a-z0-9]+(?:-[a-z0-9]+)+\.trycloudflare\.com")
 # Ctrl-C in the terminal, or closing its window, must not reach cloudflared: the goodbyes to the phones still go through it.
@@ -174,6 +175,8 @@ class QuickTunnel:
                 await asyncio.wait({address, reading}, return_when=asyncio.FIRST_COMPLETED)
             if not address.done():
                 self.last_code = "cloudflared_ended"
+                if TOO_MANY.search(self.last_error):
+                    self.last_code = "too_many_requests"
                 return False  # it ended without an address
             self._stage("tunnel_testing")
             url, until = address.result(), time.monotonic() + self.TEST_WITHIN
@@ -208,7 +211,7 @@ class QuickTunnel:
             if found := self._address(line):
                 if not address.done():
                     address.set_result(found)
-            elif " ERR " in line or line.startswith("failed"):
+            elif " ERR " in line or line.startswith("failed") or TOO_MANY.search(line):
                 self.last_error = "cloudflared: " + line.strip()[-300:]
 
     def _address(self, line: str) -> str | None:

@@ -39,6 +39,7 @@ Each is a name, a space and a JSON object, in ASCII. Warnings and errors for peo
 |---|---|
 | `no_connection` | cloudflared got no connection to Cloudflare within 40 s |
 | `test_failed` | there is an address, but test messages don't come back through it |
+| `too_many_requests` | Cloudflare refuses a temporary address, because this network asked for too many; try again later |
 | `cloudflared_ended` | cloudflared ended by itself |
 
 ### Codes of `PROBLEM_JSON` and `CHECK_JSON`
