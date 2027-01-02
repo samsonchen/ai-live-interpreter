@@ -47,7 +47,7 @@ def test_a_copy_is_dropped(by, late):
         sound = voice(1, 4)
         talk = table(sound, mix(fainter(sound, by), [-55] * 200), late)
         for id_ in ("s1", "s2"):
-            talk.talks[id_].has_text = True
+            talk.talks[id_].text = id_
         answers = {first: talk.settle(first)}
         answers[second] = talk.settle(second)
         assert answers == {"s1": False, "s2": True}
@@ -101,7 +101,7 @@ def test_wrong_language_loses_even_at_the_same_level():
     ("這個會議幾點開始", "en", True), ("Let's meet at three", "en", False), ("내일 만나요", "de", True), ("OK 好", "en", False),
     ("Let's meet at three", "zh-TW", True), ("我用 iPhone 開會", "zh-TW", False), ("OK", "zh-TW", False), ("明日の会議です", "zh-TW", True),
     ("這個會議幾點開始", "ja", True), ("東京都", "ja", False), ("明日の会議です", "ja", False), ("Google Cloud Platform です", "ja", False),
-    ("3:30", "ja", False), ("內일 만나요 내일", "ko", False), ("", "en", False),
+    ("How are you？", "zh-TW", True), ("3:30", "ja", False), ("內일 만나요 내일", "ko", False), ("", "en", False),
 ])
 def test_other_language(text, lang, other):
     assert other_language(text, lang) is other
@@ -245,3 +245,25 @@ def test_held_back_words_return_if_the_louder_device_understood_nothing(virtual)
 def test_louder_device_keeps_its_own_users_words(virtual):
     states, _, _ = speakerphone(virtual, ["It's"], "It's cold today", own_final="一次可投得")
     assert states == {"Samson": RETRACTED, "Kate": COMMITTED}
+
+
+@pytest.mark.parametrize("by", [10, -6])
+@pytest.mark.parametrize("text", ["How are you?", "How are you？", "Thank you."])
+@pytest.mark.parametrize("first", ["zh", "en"])
+def test_short_english_heard_by_the_chinese_phone_too(text, by, first):
+    """Too short to compare the sound. It belongs to the English device, whichever is louder."""
+    talk, sound = Crosstalk(), voice(1, 0.6)
+    for id_, levels in (("en", sound), ("zh", fainter(sound, by))):
+        talk.hear(id_, 10.6, levels), talk.start(id_, id_, 10), talk.end(id_, 10.6)
+        talk.note(id_, text, other_language(text, {"zh": "zh-TW"}.get(id_, id_)), False)
+    answers = {id_: talk.settle(id_, talk.talks[id_].wrong_language) for id_ in sorted(("zh", "en"), key=lambda x: x != first)}
+    assert answers == {"zh": True, "en": False}
+
+
+def test_short_sentences_with_the_same_text_are_one():
+    sound = voice(1, 0.6)
+    for texts, copies in ((("Ja, genau.", "Ja genau"), 1), (("Ja, genau.", "Nein danke"), 0)):
+        talk = Crosstalk()
+        for id_, levels, text in (("a", sound, texts[0]), ("b", fainter(sound, 5), texts[1])):
+            talk.hear(id_, 10.6, levels), talk.start(id_, id_, 10), talk.end(id_, 10.6), talk.note(id_, text, False, False)
+        assert [talk.settle("a"), talk.settle("b")] == [False, bool(copies)]

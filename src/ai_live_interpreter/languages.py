@@ -29,19 +29,20 @@ LANGUAGES = {
     )
 }
 
-KANA, HANGUL, HAN = re.compile(r"[\u3041-\u30fa\uff66-\uff9f]"), re.compile(r"[\uac00-\ud7a3]"), re.compile(r"[\u3400-\u9fff]")
+KANA, HANGUL, HAN, WORD = re.compile(r"[\u3041-\u30fa\uff66-\uff9f]"), re.compile(r"[\uac00-\ud7a3]"), re.compile(r"[\u3400-\u9fff]"), re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)?")
 
 
-def other_language(text: str, lang: str) -> bool:
-    """Is the text clearly written in another language's letters? Languages that share their letters can't be told apart."""
+def other_language(text: str, lang: str, words: int = 2) -> bool:
+    """Is the text clearly written in another language's letters? Languages that share their letters can't be told apart.
+
+    Chinese, Japanese and Korean speakers use some English, so there it takes that many English `words`, and nothing else."""
     kana, hangul, han = (len(x.findall(text)) for x in (KANA, HANGUL, HAN))
     asian, letters = kana + hangul + han, sum(c.isalpha() for c in text)
-    words = len([w for w in text.split() if w.isascii() and w.strip(".,!?").isalpha()])
     if not letters:
         return False
     if lang not in ("zh-TW", "ja", "ko"):
         return asian > letters / 2
-    if not asian and words >= 3:  # one English word is normal in any language
+    if not asian and len(WORD.findall(text)) >= words:
         return True
     if lang == "ko":
         return kana + han > letters / 2

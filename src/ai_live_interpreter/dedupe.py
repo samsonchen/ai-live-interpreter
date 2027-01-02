@@ -7,6 +7,7 @@ part of the time, and its sentence stays. When unsure, both stay.
 
 from __future__ import annotations
 
+import difflib
 import math
 from collections import deque
 from collections.abc import Sequence
@@ -19,6 +20,7 @@ ALIKE = 0.5  # correlation of the two patterns
 LOUD = 12.0  # dB: what counts as speech, below the loudest parts
 DEPTH = 25.0  # dB: below this under the loudest parts, everything is just quiet
 LEADS = 0.2  # the nearer phone leads, except in this share of the speech
+SAME_TEXT = 0.7  # how similar the texts must be to be the same speech, if the sound is too short to tell
 ENOUGH = 25  # buckets in common before anything can be said: 1 s
 HOLD = 1.3  # seconds that a fainter sentence waits for an answer before it is shown
 COVERED = 0.8  # share of the faint sentence's speech that the louder phone must have heard, too
@@ -49,7 +51,7 @@ class Talk:
     shown: bool = False
     settled: bool = False
     overheard: bool = False
-    has_text: bool = False
+    text: str = ""  # letters and digits only
     waits: bool = False  # overheard, unless the other phone's final text says otherwise
 
 
@@ -121,17 +123,18 @@ class Crosstalk:
 
     # Questions
 
-    def note(self, id_: str, wrong_language: bool, final: bool) -> None:
+    def note(self, id_: str, text: str, wrong_language: bool, final: bool) -> None:
         """There is text. Others may be waiting to know in which language it is."""
         if talk := self.talks.get(id_):
-            talk.wrong_language, talk.has_text, talk.settled = wrong_language, True, final
+            talk.wrong_language, talk.settled = wrong_language, final
+            talk.text = "".join(c for c in text.casefold() if c.isalnum()) or text
 
     def hidden(self, id_: str, wrong_language: bool = False) -> bool:
         """For unfinished text: don't show it now? The answer may change until the sentence is settled."""
         talk = self.talks.get(id_)
         if not talk:
             return False
-        talk.wrong_language, talk.has_text = wrong_language, True
+        talk.wrong_language, talk.text = wrong_language, talk.text or "?"
         rivals = self._rivals(talk)
         if self._better(talk, rivals):
             return True
@@ -144,9 +147,9 @@ class Crosstalk:
         talk = self.talks.get(id_)
         if not talk:
             return False
-        talk.wrong_language, talk.settled, talk.has_text = wrong_language, True, True
+        talk.wrong_language, talk.settled, talk.text = wrong_language, True, talk.text or "?"
         # If the recognizer understood nothing on the nearer phone, this copy is all there is.
-        better = self._better(talk, [r for r in self._rivals(talk) if r.has_text])
+        better = self._better(talk, [r for r in self._rivals(talk) if r.text])
         talk.overheard, talk.waits = bool(better), any(not r.settled for r in better)
         if not talk.overheard and not wrong_language and (level := self._level(talk)) is not None:
             self.ears[talk.phone].own.append(level)
@@ -195,7 +198,7 @@ class Crosstalk:
 
     def _fainter(self, talk: Talk, rival: Talk) -> bool:
         mine, other = self._level(talk), self._level(rival)
-        return mine is not None and other is not None and mine < other + (self._offset(talk.phone, rival.phone) or 0.0)
+        return mine is not None and other is not None and mine <= other + (self._offset(talk.phone, rival.phone) or 0.0)
 
     def _better(self, talk: Talk, rivals: list[Talk]) -> list[Talk]:
         """The sentences of a phone that heard the same speech better. Empty: this one stays."""
@@ -212,6 +215,10 @@ class Crosstalk:
             if covered < COVERED * len(speech):
                 continue
             if talk.wrong_language and not any(r.wrong_language for r in theirs):
+                return theirs
+            said_there = "".join(r.text for r in sorted(theirs, key=lambda r: r.start))
+            same = difflib.SequenceMatcher(None, talk.text, said_there, autojunk=False).ratio() >= SAME_TEXT if talk.text.strip("?") else False
+            if same and any(self._fainter(talk, r) for r in theirs):
                 return theirs
             offset = self._offset(talk.phone, phone)
             alike, leads, change = compare(levels, self.ears[phone].levels, first, last, offset or 0.0)

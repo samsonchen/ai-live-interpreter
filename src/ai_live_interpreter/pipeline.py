@@ -124,7 +124,7 @@ class Pipeline:
         return segment
 
     def _ended(self, segment: Segment, quiet: float) -> None:
-        self.timing(what="ended", segment=segment.id, quiet=quiet)
+        self.timing(what="ended", segment=segment.id, quiet=quiet, level=segment.level and round(segment.level))
         self.crosstalk.end(segment.id, self._at.get(segment.speaker["id"], 0) - quiet)
 
     def _off_the_screens(self, segment: Segment) -> None:
@@ -138,7 +138,7 @@ class Pipeline:
         if final and not text:
             self.crosstalk.nothing(segment.id)
         elif text:
-            self.crosstalk.note(segment.id, wrong, final)
+            self.crosstalk.note(segment.id, text, wrong, final)
         for held in list(self._held.values()):
             self._decide(*held)
         self._decide(segment, text, wrong, final)
@@ -166,7 +166,7 @@ class Pipeline:
         changed = self.room.commit(segment, text, now) if final else self.room.revise(segment, text)
         if not changed:
             return
-        self.timing(what=segment.state if final else "text", segment=segment.id, rev=segment.rev, length=len(text))
+        self.timing(what=segment.state if final else "text", segment=segment.id, rev=segment.rev, length=len(text), wrong=wrong)
         self.screens.segment(segment, None if segment.state == RETRACTED else segment.lang)
         lines = self.lines.setdefault(segment.id, {})
         if segment.state == RETRACTED:
@@ -187,7 +187,7 @@ class Pipeline:
             if text:
                 self._copies_before(segment, now)
                 speaker = segment.speaker["id"]
-                if wrong and self.crosstalk.alone(segment.id) and now - self._told.get(speaker, -TELL_AGAIN) >= TELL_AGAIN:
+                if other_language(text, segment.lang, words=3) and self.crosstalk.alone(segment.id) and now - self._told.get(speaker, -TELL_AGAIN) >= TELL_AGAIN:
                     self._told[speaker] = now
                     self.screens.notice(speaker, "wrong_language")
 

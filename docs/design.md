@@ -135,10 +135,12 @@ recorded event sequences.
 │ English ▾        ● Connected │   tap the language to switch
 │                              │
 │ Mei                          │
-│ Let's meet at three tomorrow │   finished line
-│                              │
-│ Kenji                        │
-│ That works, but the room…    │   lighter: still being spoken or revised
+│ ╭────────────────────────╮   │
+│ │ Let's meet at three.   │   │   others: left, lighter while still being spoken
+│ ╰────────────────────────╯   │
+│          ╭─────────────────╮ │
+│          │ That works.     │ │   own finished sentences: right
+│          ╰─────────────────╯ │
 │                              │
 │ You: I'll bring the slides.  │   own words, small; they fade away
 │ ▂▃▅▂▁  Built-in mic ▾        │   level meter; tap to change the microphone
@@ -150,10 +152,11 @@ recorded event sequences.
 
 Rules for this page:
 
-- **Only what others say, only in the reader's language.** The original appears only when a translation failed, with
+- **A conversation, as in a messaging app.** What others say is on the left, only in the reader's language. The person's
+  own finished sentences are on the right, smaller. An original appears only when a translation failed, with
   "translation unavailable". A name is shown where the speaker changes.
-- **The person's own words** appear in one small line above the microphone, the newest words only, and fade after 6 s.
-  Without them, nobody would notice being misheard.
+- **While the person speaks**, their newest words appear in one small line above the microphone and fade after 6 s, so that
+  they notice being misheard.
 - **Mute** has two clearly different states, using words, color and icon, not color alone. While muted, the phone sends
   no audio. Captions keep coming.
 - **"You're muted"** appears when a muted person seems to be talking. The phone checks the volume itself and sends
@@ -332,13 +335,14 @@ safety net.** It runs before translation, so nothing is translated twice.
 
 **How a copy is recognized** (`dedupe.py`). Two phones that hear the same person record the same pattern of loud and
 soft, whatever language they are set to, and the nearer phone is louder nearly all the time. When two people speak at
-once, the patterns differ, and each phone leads for a part of the time. Comparing the text doesn't help between
-languages, and a phone set to the wrong language turns the speech into nonsense.
+once, the patterns differ, and each phone leads for a part of the time. The text helps, too: ElevenLabs often writes
+down what was really said, even on a phone set to another language.
 
 | Situation | How it is recognized | Result |
 |---|---|---|
 | Same speech on two phones, any languages | Same pattern, and the other phone leads in at least 80% of the speech | Drop the fainter one |
 | One phone's text is clearly in another language's letters, the other's isn't | Overlaps in time for at least 80% of the speech | Drop the one in the wrong language, **even if it is louder**: a speakerphone may hear a person better than their own phone |
+| Same text on both phones, even if the speech is too short to compare its sound | Overlaps in time; texts at least 70% alike | Drop the fainter one |
 | Different speech at the same time | Patterns differ, or each phone leads for a part | Keep both |
 
 Values, found with simulated tables ([results](m0-results.md)) and still to be checked on real ones **(M0)**: loudness in
