@@ -509,7 +509,7 @@ If G1 fails: remove `quick` from Core and Console, and make the named-tunnel gui
 ### `.env`
 
 ```
-AI_INTERPRETER_STT_API_KEY=            # ElevenLabs
+AI_INTERPRETER_ELEVENLABS_STT_API_KEY= # ElevenLabs
 AI_INTERPRETER_ANTHROPIC_API_KEY=      # Claude API
 AI_INTERPRETER_LOCAL_LLM_BASE_URL=     # translation, e.g. http://192.168.1.20:8000/v1
 AI_INTERPRETER_LOCAL_LLM_API_KEY=      # only if that server needs one

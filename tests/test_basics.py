@@ -16,18 +16,18 @@ ROOT = Path(__file__).parent.parent
 
 def test_env_file(tmp_path):
     file = tmp_path / ".env"
-    file.write_text('\ufeffAI_INTERPRETER_STT_API_KEY = "a b" # note\nexport AI_INTERPRETER_HOST_KEY=h # x\nOTHER=1\n'
+    file.write_text('\ufeffAI_INTERPRETER_ELEVENLABS_STT_API_KEY = "a b" # note\nexport AI_INTERPRETER_HOST_KEY=h # x\nOTHER=1\n'
                     "AI_INTERPRETER_ANTHROPIC_API_KEY=file\nAI_INTERPRETER_TRANSLATE_MODEL=   # empty\n", encoding="utf-8")
     env = {"AI_INTERPRETER_ANTHROPIC_API_KEY": "real"}
     load_env_file(file, env)
-    assert env == {"AI_INTERPRETER_ANTHROPIC_API_KEY": "real", "AI_INTERPRETER_STT_API_KEY": "a b", "AI_INTERPRETER_HOST_KEY": "h"}
+    assert env == {"AI_INTERPRETER_ANTHROPIC_API_KEY": "real", "AI_INTERPRETER_ELEVENLABS_STT_API_KEY": "a b", "AI_INTERPRETER_HOST_KEY": "h"}
     load_env_file(tmp_path / "missing", env)
 
 
 def test_keys():
     config = Config().read_environment({"ELEVENLABS_API_KEY": "secret-e", "ANTHROPIC_API_KEY": "secret-a"})
     assert config.missing_keys() == [] and "secret" not in repr(config) and config.host_key not in repr(config)
-    assert Config().read_environment({}).missing_keys() == ["AI_INTERPRETER_STT_API_KEY", "AI_INTERPRETER_ANTHROPIC_API_KEY"]
+    assert Config().read_environment({}).missing_keys() == ["AI_INTERPRETER_ELEVENLABS_STT_API_KEY", "AI_INTERPRETER_ANTHROPIC_API_KEY"]
     assert Config(stt="fake", translator="fake").missing_keys() == []
 
 

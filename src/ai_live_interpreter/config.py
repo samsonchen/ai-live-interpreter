@@ -51,7 +51,7 @@ class Config:
         def get(name: str, fallback: str = "") -> str:
             return (env.get(PREFIX + name) or (env.get(fallback) if fallback else "") or "").strip()
 
-        self.stt_key = get("STT_API_KEY", "ELEVENLABS_API_KEY")
+        self.stt_key = get("ELEVENLABS_STT_API_KEY", "ELEVENLABS_API_KEY")
         self.anthropic_key = get("ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY")
         self.translate_model = get("TRANSLATE_MODEL") or self.translate_model
         self.host_key = get("HOST_KEY") or self.host_key
@@ -61,7 +61,7 @@ class Config:
         """Names of the settings that the chosen services need and that are empty."""
         missing = []
         if self.stt == "elevenlabs" and not self.stt_key:
-            missing.append(PREFIX + "STT_API_KEY")
+            missing.append(PREFIX + "ELEVENLABS_STT_API_KEY")
         if self.translator == "anthropic" and not self.anthropic_key:
             missing.append(PREFIX + "ANTHROPIC_API_KEY")
         return missing
