@@ -63,6 +63,9 @@ Start with `--tunnel quick`, or without it on the same network.
 
 ## Console (M6)
 
+- [x] Windows: zip, start file, sessions, file dialog, cloudflared download, every way of ending (2027-01-02, 64b11b8).
+- [ ] Windows: in Chinese, without uv, as a user without administrator rights, with the "Windows protected your PC" warning, and the
+      text for too many temporary addresses.
 - [ ] Somebody who uses no terminal goes from the zip to a running session, with only the guide: on a Mac and on Windows.
 - [ ] The release script of Console, and its changelog. Until then `console/tools/package.py` makes the zips.
 - [ ] A signed Mac app, so that macOS doesn't warn.

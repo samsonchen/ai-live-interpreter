@@ -20,6 +20,15 @@ set "M_START=啟動中。第一次啟動會安裝 Python 和套件，需要幾�
 set "M_FAILED=程式因錯誤而停止。請看上面的訊息，再按任意鍵關閉這個視窗。"
 :messages_ready
 
+rem Already running, maybe from another folder: open its page. uv can't change the packages while they are in use.
+rem Full paths, because other programs are also called find and curl.
+if not "%~1"=="" goto not_running
+"%SystemRoot%\System32\curl.exe" -s -m 2 --noproxy "*" http://127.0.0.1:8400/api/healthz 2>nul | "%SystemRoot%\System32\find.exe" "ai-live-interpreter-console" >nul
+if errorlevel 1 goto not_running
+start "" http://127.0.0.1:8400/
+exit /b 0
+:not_running
+
 set "UV=uv"
 where uv >nul 2>nul
 if not errorlevel 1 goto run

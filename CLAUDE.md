@@ -10,8 +10,8 @@ talk; everyone reads the others live in their own language. Phones connect over 
 Speech recognition and translation are two separate API connections, each cloud or local.
 
 **Status:** M1, M2, M3 (local models), the check for overheard speech (M4) and both tunnels of M5 are built and work on
-Samson's iPhone and Mac; longer tests with several phones are open. Console (M6) is built and tried on a Mac with
-made-up keys; Windows and a person without a terminal are open. M0 has open gates. Update this line when a milestone is done.
+Samson's iPhone and Mac; longer tests with several phones are open. Console (M6) is built and tried on macOS and
+Windows with made-up keys; real use, and a person without a terminal, are open. M0 has open gates. Update this line when a milestone is done.
 
 ## Read before building, in this order
 
