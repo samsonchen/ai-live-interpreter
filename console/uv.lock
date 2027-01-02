@@ -9,7 +9,7 @@ resolution-markers = [
 
 [[package]]
 name = "ai-live-interpreter"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "../" }
 dependencies = [
     { name = "anthropic" },
@@ -43,7 +43,7 @@ dev = [{ name = "pytest", specifier = ">=8" }]
 
 [[package]]
 name = "ai-live-interpreter-console"
-version = "0.1.0"
+version = "1.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "ai-live-interpreter" },
