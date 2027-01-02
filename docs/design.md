@@ -189,7 +189,9 @@ and its page text.
 
 **Traditional Chinese is enforced, not only requested.** Recognizers have no Taiwan setting and may return Simplified
 characters. All Chinese text, recognized or translated, passes through a Simplified-to-Taiwan character conversion
-(OpenCC `s2tw`) before it is compared, translated, shown or saved.
+(OpenCC `s2tw`) before it is compared, translated, shown or saved. This applies to every
+phone, whatever its language: a phone set to English can overhear Chinese. On a phone set to Japanese, characters that
+Japanese itself uses, such as 国, stay as they are, unless the whole sentence is clearly Chinese.
 
 **Switching language during a session:** finish the sentence in progress under the old language, restart that phone's
 recognition with the new one, and send new lines in the new language. Lines already on the screen stay as they are
