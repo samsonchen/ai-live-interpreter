@@ -5,8 +5,9 @@
 Start with `--tunnel quick`, or without it on the same network.
 
 - [x] iPhone: join on the same network and read a translation (2027-01-02, e89daa9).
-- [ ] Same network with our own certificate: does the microphone work after accepting the warning, on iPhone and Android? Safari
-  may refuse the WebSocket.
+- [x] iPhone, Chrome, same network with our own certificate: the microphone works after accepting the warning (2027-01-02).
+- [ ] The same in Safari, which may refuse the WebSocket, and on Android.
+- [ ] A speakerphone set to English next to a person who speaks Chinese to their phone: the words must stay with that person.
 
 - [ ] iPhone Safari and Android Chrome: join, read your own speech live, change the microphone during a sentence, reload
   and find the same microphone, screen on for 30 minutes (M2).

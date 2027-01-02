@@ -195,3 +195,53 @@ def test_normal_levels_are_learned_and_forgotten_with_the_microphone():
     assert talk.settle("B")
     talk.other_microphone("B")
     assert not talk.settle("B")
+
+
+def speakerphone(virtual, loud_partials, loud_final, own_final="今天天氣很冷", own_faster=True):
+    """Somebody speaks Chinese to a phone, but the English device nearby has a much better microphone."""
+    from types import SimpleNamespace
+
+    class Screens:
+        def __init__(self): self.told = []
+        def segment(self, segment, lang): ...
+        def people(self): ...
+        def notice(self, person_id, code): self.told.append(code)
+        def status(self): ...
+
+    async def run():
+        room, screens = Room(), Screens()
+        pipeline = Pipeline(room, SimpleNamespace(label="test", needs_audio=True), FakeTranslator(0.01), screens)
+        samson, kate = room.join("Samson", "zh-TW", 0), room.join("Kate", "en", 0)
+        sound, talk = voice(1, 3), pipeline.crosstalk
+        talk.hear(kate.id, 13, sound), talk.hear(samson.id, 13, fainter(sound, 10))
+        pipeline._at = {samson.id: 10.2, kate.id: 10.2}
+        loud, own = pipeline._start(kate), pipeline._start(samson)
+        talk.end(loud.id, 13), talk.end(own.id, 13)
+        for text in loud_partials:
+            pipeline._heard(loud, text, False)
+        finals = [(own, own_final), (loud, loud_final)]
+        for segment, text in finals if own_faster else finals[::-1]:
+            pipeline._heard(segment, text, True)
+        await asyncio.sleep(1)
+        result = {s.speaker["name"]: s.state for s in room.segments}, room.view(own, kate), screens.told
+        await pipeline.close()
+        return result
+
+    return virtual(run())
+
+
+@pytest.mark.parametrize("own_faster", [True, False])
+@pytest.mark.parametrize("partials", [[], ["Jintian"], ["Jintian", "今天天氣"]])
+def test_louder_device_in_another_language_does_not_take_the_words(virtual, partials, own_faster):
+    states, english, told = speakerphone(virtual, partials, "今天天氣很冷。", own_faster=own_faster)
+    assert states == {"Samson": COMMITTED, "Kate": RETRACTED} and told == []
+    assert english["text"] == "[zh-TW→en] 今天天氣很冷"
+
+
+def test_held_back_words_return_if_the_louder_device_understood_nothing(virtual):
+    assert speakerphone(virtual, ["Jin"], "")[0] == {"Samson": COMMITTED, "Kate": RETRACTED}
+
+
+def test_louder_device_keeps_its_own_users_words(virtual):
+    states, _, _ = speakerphone(virtual, ["It's"], "It's cold today", own_final="一次可投得")
+    assert states == {"Samson": RETRACTED, "Kate": COMMITTED}

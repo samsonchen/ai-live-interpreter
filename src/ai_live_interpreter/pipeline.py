@@ -45,6 +45,7 @@ class Pipeline:
         self.lines: dict[str, dict[str, LineTranslator]] = {}  # segment -> language -> its translator
         self.load = Load()
         self.crosstalk = Crosstalk()
+        self._held: dict[str, tuple[Segment, str, bool]] = {}  # final texts that are probably copies of an unfinished sentence
         self._told: dict[str, float] = {}  # person -> when they last heard that they speak another language
         self._at: dict[str, float] = {}  # person -> when the last piece of their sound was recorded
         self.problems: dict[str, str | None] = {"stt": None, "translator": None}
@@ -132,11 +133,27 @@ class Pipeline:
             line.stop()
 
     def _heard(self, segment: Segment, text: str, final: bool) -> None:
-        now, text = time.monotonic(), taiwan(text.strip(), segment.lang)
+        text = taiwan(text.strip(), segment.lang)
         wrong = other_language(text, segment.lang)
         if final and not text:
             self.crosstalk.nothing(segment.id)
-        elif final and self.crosstalk.settle(segment.id, wrong):
+        elif text:
+            self.crosstalk.note(segment.id, wrong, final)
+        for held in list(self._held.values()):
+            self._decide(*held)
+        self._decide(segment, text, wrong, final)
+
+    def _decide(self, segment: Segment, text: str, wrong: bool, final: bool = True) -> None:
+        now = time.monotonic()
+        self._held.pop(segment.id, None)
+        if segment.state == RETRACTED:
+            return
+        if final and text and self.crosstalk.settle(segment.id, wrong):
+            if self.crosstalk.waits(segment.id):
+                self._held[segment.id] = (segment, text, wrong)
+                if self.room.hide(segment):
+                    self._off_the_screens(segment)
+                return
             self.timing(what="overheard", segment=segment.id)
             if self.room.retract(segment, now):
                 self._off_the_screens(segment)

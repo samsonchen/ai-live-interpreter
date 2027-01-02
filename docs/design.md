@@ -338,7 +338,7 @@ languages, and a phone set to the wrong language turns the speech into nonsense.
 | Situation | How it is recognized | Result |
 |---|---|---|
 | Same speech on two phones, any languages | Same pattern, and the other phone leads in at least 80% of the speech | Drop the fainter one |
-| One phone's text is clearly in another language's letters, the other's isn't | Overlaps in time for at least 80% of the speech | Drop the one in the wrong language |
+| One phone's text is clearly in another language's letters, the other's isn't | Overlaps in time for at least 80% of the speech | Drop the one in the wrong language, **even if it is louder**: a speakerphone may hear a person better than their own phone |
 | Different speech at the same time | Patterns differ, or each phone leads for a part | Keep both |
 
 Values, found with simulated tables ([results](m0-results.md)) and still to be checked on real ones **(M0)**: loudness in
@@ -349,7 +349,11 @@ steady amount. Another microphone starts this again.
 
 **While the person speaks**, a phone that is fainter than another waits up to 1.3 s before its words are shown. Words
 already shown disappear when they turn out to be a copy. A copy that was finished first is taken back within 3 s. If the
-nearer phone's recognizer understood nothing, the copy stays.
+nearer phone's recognizer understood nothing, the copy stays. A final text that looks like a copy of a sentence that isn't
+finished is held back until that one's text is final, because only then is its language certain.
+
+**Limit:** a louder device still wins if its language uses the same letters, such as a German speakerphone that hears an
+English speaker.
 
 **When unsure, keep both.** An extra line is annoying; a lost sentence is worse.
 

@@ -50,6 +50,7 @@ class Talk:
     settled: bool = False
     overheard: bool = False
     has_text: bool = False
+    waits: bool = False  # overheard, unless the other phone's final text says otherwise
 
 
 def compare(faint: dict[int, float], loud: dict[int, float], first: int, last: int, offset: float = 0.0) -> tuple[float, float, float]:
@@ -120,6 +121,11 @@ class Crosstalk:
 
     # Questions
 
+    def note(self, id_: str, wrong_language: bool, final: bool) -> None:
+        """There is text. Others may be waiting to know in which language it is."""
+        if talk := self.talks.get(id_):
+            talk.wrong_language, talk.has_text, talk.settled = wrong_language, True, final
+
     def hidden(self, id_: str, wrong_language: bool = False) -> bool:
         """For unfinished text: don't show it now? The answer may change until the sentence is settled."""
         talk = self.talks.get(id_)
@@ -127,7 +133,7 @@ class Crosstalk:
             return False
         talk.wrong_language, talk.has_text = wrong_language, True
         rivals = self._rivals(talk)
-        if self._is_overheard(talk, rivals):
+        if self._better(talk, rivals):
             return True
         waiting = not talk.shown and self.now - talk.start < HOLD and any(self._fainter(talk, r) for r in rivals)
         talk.shown = talk.shown or not waiting
@@ -140,10 +146,15 @@ class Crosstalk:
             return False
         talk.wrong_language, talk.settled, talk.has_text = wrong_language, True, True
         # If the recognizer understood nothing on the nearer phone, this copy is all there is.
-        talk.overheard = self._is_overheard(talk, [r for r in self._rivals(talk) if r.has_text])
+        better = self._better(talk, [r for r in self._rivals(talk) if r.has_text])
+        talk.overheard, talk.waits = bool(better), any(not r.settled for r in better)
         if not talk.overheard and not wrong_language and (level := self._level(talk)) is not None:
             self.ears[talk.phone].own.append(level)
         return talk.overheard
+
+    def waits(self, id_: str) -> bool:
+        """Overheard, but not for sure: ask `settle` again when there is more text from the others."""
+        return id_ in self.talks and self.talks[id_].waits
 
     def overheard_after_all(self, id_: str) -> list[str]:
         """Sentences that ended just before this one and turn out to be copies of it."""
@@ -151,7 +162,7 @@ class Crosstalk:
         if talk and not talk.overheard:
             for other_id, other in self.talks.items():
                 if (other.settled and not other.overheard and other.phone != talk.phone and self.now - other.end < LATE
-                        and talk in (rivals := self._rivals(other)) and self._is_overheard(other, rivals)):
+                        and talk in (rivals := self._rivals(other)) and self._better(other, rivals)):
                     other.overheard = True
                     found.append(other_id)
         return found
@@ -186,22 +197,24 @@ class Crosstalk:
         mine, other = self._level(talk), self._level(rival)
         return mine is not None and other is not None and mine < other + (self._offset(talk.phone, rival.phone) or 0.0)
 
-    def _is_overheard(self, talk: Talk, rivals: list[Talk]) -> bool:
+    def _better(self, talk: Talk, rivals: list[Talk]) -> list[Talk]:
+        """The sentences of a phone that heard the same speech better. Empty: this one stays."""
         levels, first, last = self.ears[talk.phone].levels if rivals else {}, int(talk.start / BUCKET), int(self._until(talk) / BUCKET)
         said = [(i, levels[i]) for i in range(first, last + 1) if i in levels]
-        if len(said) < ENOUGH:
-            return False
+        if not said:
+            return []
         peak = _part(sorted(v for _, v in said), 0.95)
         speech = [i for i, v in said if v > peak - LOUD]
         for phone in {r.phone for r in rivals}:  # the other phone may have cut the same speech into several sentences
-            theirs = [r for r in rivals if r.phone == phone]
+            # However loud: a phone that is set to another language than the one spoken is not the speaker's own.
+            theirs = [r for r in rivals if r.phone == phone and (talk.wrong_language or not r.wrong_language)]
             covered = sum(any(r.start / BUCKET - SHIFT <= i <= self._until(r) / BUCKET + SHIFT for r in theirs) for i in speech)
             if covered < COVERED * len(speech):
                 continue
             if talk.wrong_language and not any(r.wrong_language for r in theirs):
-                return True
+                return theirs
             offset = self._offset(talk.phone, phone)
             alike, leads, change = compare(levels, self.ears[phone].levels, first, last, offset or 0.0)
             if alike >= ALIKE and leads > 0 and (offset is not None or leads > CLEAR_LEAD or change < STEADY):
-                return True
-        return False
+                return theirs
+        return []
