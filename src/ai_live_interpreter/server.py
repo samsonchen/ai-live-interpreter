@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Res
 from fastapi.staticfiles import StaticFiles
 from starlette.requests import HTTPConnection
 
-from . import __version__, protocol
+from . import __version__, protocol, tunnel
 from .config import Config
 from .languages import LANGUAGES
 from .pipeline import Pipeline
@@ -96,6 +96,9 @@ class Hub:
         self.phones: dict[str, Connection] = {}
         self.hosts: set[Connection] = set()
         self.ended = asyncio.Event()
+        self.tunnel = ""  # "", or a state of tunnel.py
+        self.public_url = ""
+        self.moved, self._last_url = False, ""
 
     @property
     def base_url(self) -> str:
@@ -104,6 +107,8 @@ class Hub:
     @property
     def join_url(self) -> str:
         """For other devices, where "localhost" would mean the device itself."""
+        if self.public_url:
+            return f"{self.public_url}/j/{self.config.room_token}"
         if not self.config.address:
             return self.local_join_url
         return f"https://{self.config.address}:{self.config.port}/j/{self.config.room_token}"
@@ -115,7 +120,27 @@ class Hub:
 
     def origins(self) -> set[str]:
         local = {f"http://{host}:{self.config.port}" for host in LOCAL_HOSTS}
-        return local | ({f"https://{self.config.address}:{self.config.port}"} if self.config.address else set())
+        network = {f"https://{self.config.address}:{self.config.port}"} if self.config.address else set()
+        return local | network | ({self.public_url} if self.public_url else set())
+
+    def address(self) -> dict:
+        """Where phones can join now, for the host page. Without a QR code while the tunnel is getting its address."""
+        if self.public_url:
+            reach = "moved" if self.moved else "public"
+        elif self.tunnel in (tunnel.STARTING, tunnel.DOWN):
+            return {"reach": "starting", "join_url": "", "qr": ""}
+        else:
+            reach = "network" if self.config.address else "computer"
+        return {"reach": reach, "join_url": self.join_url, "tunnel_failed": self.tunnel == tunnel.FAILED,
+                "qr": segno.make(self.join_url, error="m").svg_data_uri(scale=8, border=3)}
+
+    def tunnel_changed(self, state: str, url: str) -> None:
+        self.tunnel = state
+        if url:
+            self.moved, self._last_url = self._last_url not in ("", url), url
+        self.public_url = url
+        for host in self.hosts:
+            host.send({"type": "address", **self.address()})
 
     def info(self) -> dict:
         return {"stt": self.pipeline.recognizer.label, "translator": self.pipeline.translator.label,
@@ -215,10 +240,8 @@ class Hub:
     # The host page
 
     def host_welcome(self) -> dict:
-        qr = segno.make(self.join_url, error="m").svg_data_uri(scale=8, border=3)
-        return {"type": "welcome", "version": __version__, "ui_language": self.config.ui_language, "join_url": self.join_url,
-                "local_join_url": self.local_join_url,
-                "qr": qr, "reach": "network" if self.config.address else "computer", "languages": {c: lang.shown for c, lang in LANGUAGES.items()}, "people": [p.public() for p in self.room.people.values()],
+        return {"type": "welcome", "version": __version__, "ui_language": self.config.ui_language, "local_join_url": self.local_join_url, **self.address(),
+                "languages": {c: lang.shown for c, lang in LANGUAGES.items()}, "people": [p.public() for p in self.room.people.values()],
                 "problems": self.pipeline.problems, **self.info()}
 
     def host_message(self, message: dict) -> None:
@@ -277,6 +300,16 @@ def create_app(hub: Hub) -> FastAPI:
     @app.get("/api/healthz")
     async def healthz() -> dict:
         return {"ok": True}
+
+    @app.websocket("/api/ws-echo")
+    async def ws_echo(ws: WebSocket) -> None:
+        """For testing a tunnel before people use it. Knows nothing about the room, and stops soon."""
+        await ws.accept()
+        with contextlib.suppress(TimeoutError, WebSocketDisconnect, RuntimeError, KeyError):
+            async with asyncio.timeout(10):
+                for _ in range(20):
+                    await ws.send_bytes(await ws.receive_bytes())
+                await ws.close()
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 

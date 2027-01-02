@@ -6,8 +6,13 @@ the others say in their own language.
 The program runs on the host's own computer. It uses ElevenLabs for speech recognition and the Claude API for translation.
 Chinese is always Traditional Chinese.
 
-**It is still being built.** At the moment phones can join only on the same network. Their browser first warns that the
-connection isn't private, because the program makes its own certificate. Choose to continue.
+**It is still being built.** Phones can join in two ways:
+
+- **On the same network.** Their browser first warns that the connection isn't private, because the program makes its own
+  certificate. Choose to continue.
+- **Through a temporary public address** from Cloudflare, without a warning. Install
+  [cloudflared](https://developers.cloudflare.com/tunnel/downloads/) and add `--tunnel quick`. Anyone who has the address can
+  join while the program runs. The address is new at every start. Cloudflare offers this for testing only.
 
 ## Try it
 
@@ -34,7 +39,7 @@ sessions.
 
 ## Privacy
 
-Connections from phones are encrypted, but the phone can't check that it really talks to your computer. So use a network
+Connections from phones are encrypted. With `--tunnel quick` they pass through Cloudflare. Without it, the phone can't check that it really talks to your computer. So use a network
 you trust.
 
 What people say is sent to ElevenLabs and Anthropic. The program never saves sound, and keeps text only in memory until it

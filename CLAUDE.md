@@ -9,7 +9,8 @@ ai-live-interpreter runs on the host's own computer. People join from their phon
 talk; everyone reads the others live in their own language. Phones connect over WebSocket through a Cloudflare tunnel.
 Speech recognition and translation are two separate API connections, each cloud or local.
 
-**Status:** M1, M2 and the cloud part of M3 are built on the branch `feat/core`, but not yet tried on phones. M0 has open
+**Status:** M1, M2, the cloud part of M3 and the Quick Tunnel of M5 are built on the branch `feat/core`, but speaking is not yet
+tried on real phones. M0 has open
 gates. Update this line when a milestone is done.
 
 ## Read before building, in this order
@@ -84,15 +85,17 @@ A separate project with its own `pyproject.toml`, `uv.lock`, version, changelog,
 
 ## Commands
 
-Some are still planned: tunnels and `--check` come with M5, Console with M6. Correct them here if they change.
+Some are still planned: the named tunnel and `--check` come with M5, Console with M6. Correct them here if they change.
 
 ```bash
 uv sync
 uv run ai-live-interpreter --tunnel none          # same network only; browsers warn about the certificate
+uv run ai-live-interpreter --tunnel quick         # also a temporary public address
 uv run ai-live-interpreter --tunnel named --tunnel-config FILE
 uv run ai-live-interpreter --check                # test keys, models and cloudflared, then exit
 uv run pytest                                     # no network and no keys needed
 uv run tools/browser_check.py                     # the pages in a real Chrome, with scripted speech
+uv run tools/tunnel_check.py                      # the same through a real temporary public address
 uv run ai-live-interpreter --stt fake --translator fake   # try it without keys
 uv run --project console ai-live-interpreter-console
 uv run --directory console pytest

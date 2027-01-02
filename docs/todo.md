@@ -2,7 +2,11 @@
 
 ## To try on real phones (Samson)
 
-Needs a tunnel (M5 or gate G1), because phones allow the microphone only on HTTPS pages.
+Start with `--tunnel quick`, or without it on the same network.
+
+- [x] iPhone: join on the same network and read a translation (2027-01-02, e89daa9).
+- [ ] Same network with our own certificate: does the microphone work after accepting the warning, on iPhone and Android? Safari
+  may refuse the WebSocket.
 
 - [ ] iPhone Safari and Android Chrome: join, read your own speech live, change the microphone during a sentence, reload
   and find the same microphone, screen on for 30 minutes (M2).

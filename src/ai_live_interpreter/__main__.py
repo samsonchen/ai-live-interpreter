@@ -26,6 +26,7 @@ from .server import Hub, create_app
 from .stt.base import Recognizer
 from .timing import Timing
 from .translate.base import Translator
+from .tunnel import QuickTunnel, TunnelProblem, find_cloudflared
 
 SETUP_PROBLEM = 2
 
@@ -33,7 +34,8 @@ SETUP_PROBLEM = 2
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="ai-live-interpreter", description="Live captions between languages, on people's phones.")
     parser.add_argument("--port", type=int, default=8000)
-    parser.add_argument("--tunnel", choices=["none"], default="none", help="none: this computer and its local network only")
+    parser.add_argument("--tunnel", choices=["none", "quick"], default="none",
+                        help="none: this computer and its local network; quick: also a temporary public address from Cloudflare, for trying out")
     parser.add_argument("--stt", choices=["elevenlabs", "fake"], default="elevenlabs", help="speech recognition; fake plays a script")
     parser.add_argument("--translator", choices=["anthropic", "fake"], default="anthropic", help="fake only marks the text")
     parser.add_argument("--data-dir", help="write times and error codes of every step to a new folder here; never what was said")
@@ -74,14 +76,15 @@ def make_server(app: FastAPI, tls: ssl.SSLContext | None = None) -> uvicorn.Serv
     return server
 
 
-async def run(config: Config, sockets: list[socket.socket], open_browser: bool, data_dir: str | None = None) -> int:
+async def run(config: Config, sockets: list[socket.socket], open_browser: bool, data_dir: str | None = None,
+              cloudflared: str = "") -> int:
     timing = Timing(data_dir)
     hub = Hub(config, make_recognizer(config), make_translator(config), timing)
     app = create_app(hub)
     # This computer uses plain http://localhost; others use https:// on the private address, at the same port.
     servers = [make_server(app), *([make_server(app, server_context(config.address))] if config.address else [])]
     loop = asyncio.get_running_loop()
-    for name in ("SIGINT", "SIGTERM"):
+    for name in ("SIGINT", "SIGTERM", *(["SIGHUP"] if hasattr(signal, "SIGHUP") else [])):
         try:
             loop.add_signal_handler(getattr(signal, name), hub.ended.set)
         except NotImplementedError:  # Windows
@@ -95,10 +98,20 @@ async def run(config: Config, sockets: list[socket.socket], open_browser: bool, 
         await asyncio.sleep(0.02)
     host_url = f"{hub.base_url}/host?key={quote(config.host_key, safe='')}"
     print(f"ai-live-interpreter {__version__} is ready.\nHost page: {host_url}\nJoin page: {hub.join_url}\nPress Ctrl-C to stop.", flush=True)
+
+    def tell(state: str, url: str) -> None:
+        hub.tunnel_changed(state, url)
+        if url:
+            print(f"Public join page: {hub.join_url}", flush=True)
+
+    tunnel = asyncio.create_task(QuickTunnel(cloudflared, config.port, tell).run()) if cloudflared else None
     if open_browser:
         webbrowser.open(host_url)
     await asyncio.wait({*serving, asyncio.create_task(hub.ended.wait())}, return_when=asyncio.FIRST_COMPLETED)
     await hub.close()
+    if tunnel:
+        tunnel.cancel()
+        await asyncio.gather(tunnel, return_exceptions=True)
     logging.getLogger("uvicorn.error").setLevel(logging.CRITICAL)  # phones that don't answer the goodbye are no error
     for server in servers:
         server.should_exit = True
@@ -117,13 +130,18 @@ def main(argv: list[str] | None = None) -> None:
     if missing := config.missing_keys():
         print("Missing in .env or the environment: " + ", ".join(missing) + "\nCopy .env.example to .env and fill them in.", file=sys.stderr)
         sys.exit(SETUP_PROBLEM)
+    try:
+        cloudflared = find_cloudflared() if args.tunnel == "quick" else ""
+    except TunnelProblem as problem:
+        print(problem, file=sys.stderr)
+        sys.exit(SETUP_PROBLEM)
     config.address = private_address()
     try:
         sockets = listen(config.port, config.address)
     except OSError:
         print(f"Port {config.port} is already in use. Choose another one with --port.", file=sys.stderr)
         sys.exit(SETUP_PROBLEM)
-    sys.exit(asyncio.run(run(config, sockets, not args.no_browser, args.data_dir)))
+    sys.exit(asyncio.run(run(config, sockets, not args.no_browser, args.data_dir, cloudflared)))
 
 
 if __name__ == "__main__":

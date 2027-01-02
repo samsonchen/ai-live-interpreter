@@ -475,8 +475,8 @@ The host never trusts the phone for mute: audio that arrives while a phone is mu
 
 **HTTP:** `/j/<room token>` (join page), `/api/room/<room token>` (languages and the chosen services, shown before joining),
 `/host?key=…` (host page, answered only on the local address; it is kept up to date through `/ws/host`),
-`GET /api/healthz`, `POST /api/echo`, and `/api/ws-echo` (WebSocket; returns small binary and text messages, for tunnel
-tests). The three test endpoints reveal nothing about the room.
+`GET /api/healthz`, and `/api/ws-echo` (WebSocket; returns up to 20 binary messages in 10 s, for tunnel tests). Both reveal
+nothing about the room.
 
 ## 10. Tunnels
 
@@ -496,8 +496,10 @@ Core makes its own certificate for the private address, and browsers show a warn
   computer itself.
 - Cloudflare describes Quick Tunnels as for testing and development, with no uptime guarantee. Its page for them doesn't
   mention WebSocket, which is why G1 exists. The UI must call it "for trying out", not "recommended".
-- **Before showing a QR code**, Core tests the public address: GET, POST echo, then a WebSocket echo with audio-sized
-  binary messages. Quick Tunnel: up to 5 tries with a new tunnel each time. Named: show the problem and keep trying.
+- **Before showing a QR code**, Core tests the public address with audio-sized WebSocket messages that must come back. That
+  also covers loading pages, and phones send nothing by POST. Quick Tunnel: up to 5 tries with a new tunnel each time, then
+  the private address remains. Named: show the problem and keep trying.
+- Core never looks up a new Quick Tunnel name itself. Asked too early, resolvers remember "not found" for a while.
 - If a Quick Tunnel restarts, the address changes and phones can't follow. The host page must say so and show a new QR
   code. With a named tunnel, phones reconnect by themselves.
 - Check the named tunnel's config as simple-ars does: readable, credentials file present, hostname pointing to this

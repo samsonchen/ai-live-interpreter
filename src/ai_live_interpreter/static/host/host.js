@@ -35,6 +35,7 @@ function connect() {
       $("connection").hidden = true;
       if (!language || language !== sessionStorage.getItem("language")) await setLanguage(sessionStorage.getItem("language") ?? message.ui_language);
     } else if (message.type === "people") people = message.people;
+    else if (message.type === "address") Object.assign(session, message);
     else if (message.type === "status") problems = message.problems;
     else if (message.type === "ended") stop("ended");
     else if (message.type === "error") stop("bad_key");
@@ -76,10 +77,12 @@ function row(person) {
 function draw() {
   if (!session || done) return;
   $("page").hidden = false;
-  if ($("qr").src !== session.qr) $("qr").src = session.qr;
+  $("qr").hidden = !session.qr;
+  if (session.qr && $("qr").src !== session.qr) $("qr").src = session.qr;
   $("url").textContent = session.join_url;
   $("open").href = session.local_join_url;
-  $("reach").textContent = session.reach === "network" ? t("reach_network") : t("reach_computer");
+  $("reach").textContent = { starting: t("reach_starting"), public: t("reach_public"), moved: t("reach_moved"), network: t("reach_network"), computer: t("reach_computer") }[session.reach];
+  $("failed").hidden = !session.tunnel_failed;
   $("count").textContent = people.length || "";
   $("nobody").hidden = people.length > 0;
   $("people").replaceChildren(...people.map(row));

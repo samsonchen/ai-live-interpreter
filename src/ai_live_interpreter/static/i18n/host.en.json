@@ -1,6 +1,10 @@
 {
   "title": "Live captions",
   "scan": "Scan to join",
+  "reach_starting": "Getting a public address. This can take a minute or two.",
+  "reach_public": "Temporary public address, for trying out. Anyone with this address can join, and it changes at every start.",
+  "reach_moved": "The address has changed. Everyone on a phone needs to scan the new code.",
+  "tunnel_failed": "No public address. The program's window says why.",
   "reach_network": "For devices on the same network. Their browser first warns that the connection isn't private, because this computer made its own certificate. Choose to continue anyway. On this computer, use the link below.",
   "reach_computer": "This computer has no local network address, so this works only on this computer.",
   "open_join": "Open the join page",
