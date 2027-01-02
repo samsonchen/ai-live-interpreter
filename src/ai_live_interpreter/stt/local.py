@@ -15,6 +15,7 @@ import asyncio
 import contextlib
 import io
 import logging
+import re
 import wave
 from collections import deque
 from collections.abc import AsyncIterator
@@ -33,6 +34,8 @@ EVERY = RATE // 2 * 2  # bytes: ask again after 0.5 s more of sound
 TELL_LANGUAGE_UNTIL = 3 * RATE * 2  # bytes: 3 s
 TIMEOUT = 10.0
 STATUS = {401: KEY_REFUSED, 403: KEY_REFUSED, 429: BUSY}
+# What it writes for room noise that sounds a little like a voice. As a whole sentence, these say nothing anyway.
+NOTHING_SAID = re.compile(r"(?:[嗯呃啊唔、，。.,!！?？…\s]|\b(?:um+|uh+|u?h?mm+|hm+)\b)+", re.IGNORECASE)
 NOT_THIS_SOUND = {400, 413, 422}  # nothing wrong with the server; trying again wouldn't help
 
 
@@ -144,7 +147,8 @@ class LocalRecognizer:
             if answer.status_code != 200:
                 log.warning("local recognition: HTTP %s", answer.status_code)
                 raise SttError(STATUS.get(answer.status_code, UNAVAILABLE))
-            return str(answer.json()["text"]).strip()
+            text = str(answer.json()["text"]).strip()
+            return "" if NOTHING_SAID.fullmatch(text) else text
         except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
             log.warning("local recognition: %s", type(error).__name__)
             raise SttError(UNAVAILABLE) from None

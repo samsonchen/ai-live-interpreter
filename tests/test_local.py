@@ -131,6 +131,21 @@ def test_noise_is_never_sent():
     asyncio.run(go())
 
 
+@pytest.mark.parametrize("text, kept", [("嗯。", False), ("嗯，嗯。", False), ("Um.", False), ("Mm.", False), ("Hmm...", False), ("Uh, um", False),
+                                        ("嗯，好的。", True), ("はい。", True), ("Okay.", True), ("Oh.", True), ("對。", True), ("Umm, yes", True)])
+def test_sounds_that_say_nothing(text, kept):
+    async def hear(seconds, language):
+        return text
+
+    async def go():
+        async with server(hear=hear) as (url, _):
+            stream = await LocalRecognizer(url, "", "one").open("en")
+            await stream.feed(SECOND), await stream.commit()
+            assert await until_final(stream) == [stt.Heard(text if kept else "", True)]
+
+    asyncio.run(go())
+
+
 def test_voice_in_small_pieces_and_with_noise():
     noise = random.Random(1)
     sound = array.array("h", [int(v + noise.gauss(0, 800)) for v in array.array("h", SECOND)]).tobytes()

@@ -129,7 +129,8 @@ included, in two runs of 13 to 16 sentences.
 
 - **Invented words:** for silence, hiss and clicks, Qwen3-ASR wrote "Okay.", "I'm not sure.", 嗯 or はい, depending on the language it
   was told. Leaving out the language didn't stop that. So Core looks for the pitch of a voice first (`stt/voicing.py`). In 53
-  pieces of speech, the fewest steps with a pitch were 9; made-up noise had at most 2 in a second. Real room noise hasn't been tried.
+  pieces of speech, the fewest steps with a pitch were 9; made-up noise had at most 2 in a second. Some real
+  room noise passes: in Samson's first session it became 嗯 four times. Such sounds alone are now dropped.
 - **Speech in another language:** told the phone's language, the recognizer sometimes translated. Of 20 English recordings told to
   be Japanese, only 4 came back in English. Without a language, all 60 full recordings and all 21 short phrases came back in the
   language spoken. Short unfinished sound is worse without it: 2 of 20 for the first 1.5 s of Japanese recordings.
