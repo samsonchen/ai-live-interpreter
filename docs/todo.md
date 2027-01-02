@@ -14,6 +14,8 @@ Needs a tunnel (M5 or gate G1), because phones allow the microphone only on HTTP
 
 - [ ] Sentence ends: 0.6 s of quiet and 8 dB over the noise, with real phones, distances and background noise. On the 150
   recordings of M0 no sentence was missed; 32 were divided at a pause.
+- [ ] Speech that is quieter than the background noise is not noticed, and the phone doesn't say so. Does that happen on real
+  phones, with automatic gain off?
 - [ ] Noise suppression in the browser is on. Is off better?
 - [ ] Language detection (G4).
 

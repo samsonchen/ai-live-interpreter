@@ -104,7 +104,7 @@ async def run(config: Config, open_browser: bool, data_dir: str | None = None) -
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    for noisy in ("httpx", "httpcore", "anthropic", "websockets"):
+    for noisy in ("httpx", "httpx2", "httpcore", "anthropic", "websockets"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
     load_env_file()
     config = Config(port=args.port, stt=args.stt, translator=args.translator, ui_language=args.ui_language).read_environment(os.environ)

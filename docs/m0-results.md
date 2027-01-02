@@ -123,6 +123,22 @@ included, in two runs of 13 to 16 sentences.
 - **Quality**, a first impression from 20 sentences: Gemma 4 is better with hard words and writes spoken Japanese. Hy-MT3
   is weaker there. Its FP8 version sometimes wrote Simplified Chinese or the wrong language.
 
+### First run of the real program
+
+2027-01-02, macOS. ElevenLabs and Claude, three pages in Chrome, simulated microphones playing 7 recordings, in turn and
+then all three at once. 5 recordings became 7 captions, and every caption was translated into the other two languages.
+Seconds, median / 95%, from a small sample:
+
+| Step | Time |
+|---|---|
+| Speech starts to own text | 0.89 / 4.21 |
+| Speech starts to first translated words | 1.71 / 5.20 |
+| Speech ends to own final text | 0.82 / 0.83 |
+| Speech ends to final translation | 1.69 / 2.35 |
+
+The other 2 recordings gave no caption: their speech (about -60 dB) was quieter than the noise of the simulated microphones
+(-55 dB).
+
 ## Settled so far
 
 - Our program ends each sentence, for both providers.
