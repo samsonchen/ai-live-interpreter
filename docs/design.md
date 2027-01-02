@@ -134,12 +134,13 @@ recorded event sequences.
 ┌──────────────────────────────┐
 │ English ▾        ● Connected │   tap the language to switch
 │                              │
-│ Mei (中文)                   │
+│ Mei                          │
 │ Let's meet at three tomorrow │   finished line
 │                              │
-│ Kenji (日本語)               │
+│ Kenji                        │
 │ That works, but the room…    │   lighter: still being spoken or revised
 │                              │
+│ You: I'll bring the slides.  │   own words, small; they fade away
 │ ▂▃▅▂▁  Built-in mic ▾        │   level meter; tap to change the microphone
 │ ┌──────────────────────────┐ │
 │ │       MIC ON — MUTE      │ │   the biggest control on the page
@@ -149,6 +150,10 @@ recorded event sequences.
 
 Rules for this page:
 
+- **Only what others say, only in the reader's language.** The original appears only when a translation failed, with
+  "translation unavailable". A name is shown where the speaker changes.
+- **The person's own words** appear in one small line above the microphone, the newest words only, and fade after 6 s.
+  Without them, nobody would notice being misheard.
 - **Mute** has two clearly different states, using words, color and icon, not color alone. While muted, the phone sends
   no audio. Captions keep coming.
 - **"You're muted"** appears when a muted person seems to be talking. The phone checks the volume itself and sends

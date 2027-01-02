@@ -27,10 +27,11 @@ article { margin: 0 0 18px; }
 article h3 { margin: 0 0 2px; font-size: 13px; font-weight: 600; color: var(--muted); }
 article p { margin: 0; font-size: 21px; line-height: 1.45; color: var(--text); overflow-wrap: anywhere; }
 article.open p { color: var(--muted); }
-article.mine p { font-size: 17px; }
-article.mine { padding-left: 12px; border-left: 2px solid var(--line); }
+article h3[hidden] + p { margin-top: -8px; }
 article .note { font-size: 13px; color: var(--red); margin-top: 2px; }
 #newest { position: absolute; left: 50%; transform: translateX(-50%); bottom: 190px; min-height: 40px; }
+#own { min-height: 1.5em; margin: 6px 0 0; font-size: 15px; line-height: 1.5; color: var(--second); white-space: nowrap; overflow: hidden; }
+#own.old { opacity: 0; transition: opacity 1s; }
 footer { border-top: 1px solid var(--hairline); padding-top: 4px; }
 #mic-row { display: flex; align-items: center; gap: 12px; min-height: 48px; }
 #mic { flex: 1; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; font-size: 15px; }

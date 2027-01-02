@@ -8,7 +8,7 @@ import { keep, kept, recall, remember } from "./store.js";
 const $ = (id) => document.getElementById(id);
 const room = location.pathname.split("/").pop();
 const resumeKey = `resume:${room}`;
-const captions = new Captions($("captions"), $("empty"), $("newest"));
+const captions = new Captions($("captions"), $("empty"), $("newest"), $("own"));
 const awake = new Awake((refused) => { state.sleepy = refused; draw(); });
 
 const state = {
@@ -81,7 +81,7 @@ function connection(now) {
 
 function message(m) {
   if (m.event > state.lastEvent) state.lastEvent = m.event;
-  const view = { myId: state.me?.id, language: state.language, languages: state.info.languages };
+  const view = { myId: state.me?.id, language: state.language };
   switch (m.type) {
     case "welcome": {
       const same = state.resume === m.resume_token;
@@ -112,7 +112,7 @@ function message(m) {
     case "notice":
       if (m.code === "stt_down") state.sttDown = true;
       else if (m.code === "stt_up") state.sttDown = false;
-      else if (m.code === "mic_limit") tell("mic_limit");
+      else if (["mic_limit", "wrong_language"].includes(m.code)) tell(m.code);
       break;
     case "ended": over("session_ended"); break;
     case "error": problem(m.code); break;
@@ -229,7 +229,7 @@ function draw() {
   $("connection").textContent = state.connected ? t("connected") : t("reconnecting");
   $("connection").classList.toggle("off", !state.connected);
   line($("banner"), state.sttDown ? t("captions_paused") : state.weak ? t("weak_connection") : state.sleepy ? t("screen_may_sleep") : "");
-  line($("hint"), notice ? t(notice) : isSecureContext ? "" : t("mic_insecure"));
+  line($("hint"), notice ? t(notice, { language: state.info.languages[state.language] }) : isSecureContext ? "" : t("mic_insecure"));
   const has = microphone.on_air;
   $("mic-row").hidden = !has;
   $("mic-name").textContent = microphone.label || t("microphone");

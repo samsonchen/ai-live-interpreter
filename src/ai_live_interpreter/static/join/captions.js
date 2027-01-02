@@ -1,13 +1,17 @@
-// The list of lines. A line only ever moves to a newer revision.
+// What others say, only in this phone's language. A line only ever moves to a newer revision.
+// The person's own words appear in one small line, just long enough to see that they were heard correctly.
 import { t } from "./i18n.js";
 
 const MOST = 200;
+const OWN_FADES_AFTER = 6000;
 
 export class Captions {
   #lines = new Map(); // id -> { rev, article, name, text, note }
 
-  constructor(box, empty, newest) {
-    Object.assign(this, { box, empty, newest });
+  #own = null; #ownTimer = 0;
+
+  constructor(box, empty, newest, own) {
+    Object.assign(this, { box, empty, newest, own });
     this.follow = true;
     box.addEventListener("scroll", () => {
       this.follow = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
@@ -23,14 +27,14 @@ export class Captions {
     this.box.scrollTop = this.box.scrollHeight;
   }
 
-  show(segment, { myId, language, languages }) {
+  show(segment, { myId, language }) {
+    if (segment.speaker.id === myId) return this.#showOwn(segment, language);
     let line = this.#lines.get(segment.id);
     if (line && line.rev >= segment.rev) return;
-    if (!line) line = this.#add(segment.id, language);
+    if (!line) line = this.#add(segment.id, segment.speaker.id, language);
     line.rev = segment.rev;
-    const mine = segment.speaker.id === myId;
-    line.article.className = `${segment.state} ${mine ? "mine" : ""}`;
-    line.who = { ...segment.speaker, mine, language: languages[segment.lang] };
+    line.article.className = segment.state;
+    line.who = segment.speaker;
     line.untranslated = segment.untranslated;
     if (line.text.textContent !== segment.text) line.text.textContent = segment.text;
     if (segment.untranslated) line.text.lang = segment.lang;
@@ -40,13 +44,33 @@ export class Captions {
   }
 
   #label(line) {
-    const name = line.who.mine ? t("you") : line.who.name || t("guest", { n: line.who.number });
-    line.name.textContent = line.who.mine ? name : `${name} (${line.who.language})`;
+    line.name.textContent = line.who.name || t("guest", { n: line.who.number });
     line.note.hidden = !line.untranslated;
     line.note.textContent = t("untranslated");
   }
 
-  #add(id, language) {
+  #showOwn(segment, language) {
+    const same = this.#own?.id === segment.id;
+    if (!same && this.#own && Number(segment.id.slice(1)) < Number(this.#own.id.slice(1))) return;
+    if (same && this.#own.rev >= segment.rev) return;
+    this.#own = { id: segment.id, rev: segment.rev };
+    this.own.textContent = `${t("you")}${["zh-TW", "ja"].includes(language) ? "：" : ": "}${segment.text}`;
+    this.own.classList.remove("old");
+    this.own.scrollLeft = this.own.scrollWidth; // the newest words
+    clearTimeout(this.#ownTimer);
+    this.#ownTimer = setTimeout(() => this.own.classList.add("old"), OWN_FADES_AFTER);
+  }
+
+  // Show a name only where somebody else was speaking before
+  #names() {
+    let before = null;
+    for (const article of this.box.querySelectorAll("article")) {
+      article.firstElementChild.hidden = article.dataset.speaker === before;
+      before = article.dataset.speaker;
+    }
+  }
+
+  #add(id, speaker, language) {
     const line = { rev: 0 };
     line.article = document.createElement("article");
     line.name = line.article.appendChild(document.createElement("h3"));
@@ -56,6 +80,7 @@ export class Captions {
     line.text.lang = language;
     const number = Number(id.slice(1));
     line.article.dataset.number = number;
+    line.article.dataset.speaker = speaker;
     // people overlap, so a line can arrive after one that started later
     let after = this.box.lastElementChild;
     while (after !== this.empty && Number(after.dataset.number) > number) after = after.previousElementSibling;
@@ -63,17 +88,22 @@ export class Captions {
     this.empty.hidden = true;
     this.#lines.set(id, line);
     if (this.#lines.size > MOST) this.remove(this.#lines.keys().next().value);
+    this.#names();
     return line;
   }
 
   remove(id) {
-    this.#lines.get(id)?.article.remove();
+    if (this.#own?.id === id) { this.#own = null; this.own.classList.add("old"); }
+    if (!this.#lines.has(id)) return;
+    this.#lines.get(id).article.remove();
     this.#lines.delete(id);
+    this.#names();
     this.empty.hidden = this.#lines.size > 0;
   }
 
   clear() {
     for (const id of [...this.#lines.keys()]) this.remove(id);
+    if (this.#own) this.remove(this.#own.id);
   }
 
   relabel() {
