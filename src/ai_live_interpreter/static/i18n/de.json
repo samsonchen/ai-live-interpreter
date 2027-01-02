@@ -28,6 +28,7 @@
   "mic_missing": "Dein übliches Mikrofon ist nicht da. Das Standardmikrofon wird benutzt.",
   "mic_failed": "Dieses Mikrofon lässt sich nicht benutzen. Das bisherige bleibt aktiv.",
   "mic_refused": "Kein Mikrofon. Erlaube es für diese Seite in den Browser-Einstellungen.",
+  "mic_insecure": "Hier kannst du mitlesen, aber nicht sprechen: Diese Adresse ist nicht sicher (kein HTTPS), deshalb sperrt der Browser das Mikrofon.",
   "captions_paused": "Untertitel pausieren: Die Spracherkennung antwortet nicht.",
   "weak_connection": "Schwache Verbindung",
   "screen_may_sleep": "Dein Handy schaltet den Bildschirm vielleicht aus. Bitte ändere die automatische Sperre in den Einstellungen.",

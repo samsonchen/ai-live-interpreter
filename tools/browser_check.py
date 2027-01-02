@@ -19,7 +19,8 @@ core = subprocess.Popen(["uv", "run", "ai-live-interpreter", "--stt", "fake", "-
                         cwd=root, stdout=subprocess.PIPE, text=True)
 try:
     lines = [core.stdout.readline() for _ in range(3)]
-    host_url, join_url = (re.search(r"http\S+", line)[0] for line in lines[1:])
+    host_url, network_url = (re.search(r"http\S+", line)[0] for line in lines[1:])
+    join_url = re.sub(r"//[^:/]+", "//localhost", network_url)  # microphones work only there
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", args=["--autoplay-policy=no-user-gesture-required"])
         problems = []
@@ -125,6 +126,21 @@ try:
         wrong = page("es")
         wrong.goto(join_url[:-3] + "xyz")
         expect(wrong.locator("#over-text")).to_contain_text("enlace")
+
+        expect(host.locator("#url")).to_have_text(network_url)
+        assert host.locator("#open").get_attribute("href") == join_url
+        shot(host, "host-network")
+        if network_url != join_url:
+            reader = browser.new_context(viewport={"width": 390, "height": 780}, locale="zh-TW").new_page()
+            reader.on("pageerror", lambda e: problems.append(str(e)))
+            reader.goto(network_url)
+            reader.click("#join")
+            expect(reader.locator("article p").first).to_be_visible()
+            expect(reader.locator("#hint")).to_contain_text("HTTPS")
+            expect(reader.locator("#mute")).to_be_disabled()
+            shot(reader, "network-zh")
+            assert reader.goto(re.sub("/j/.*", "/host", network_url)).status == 404
+            print("ok  over the local network: reads, and is told why it can't speak; no host page there")
 
         host.click("#end")
         host.click("#no")

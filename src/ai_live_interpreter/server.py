@@ -17,6 +17,7 @@ import segno
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.requests import HTTPConnection
 
 from . import __version__, protocol
 from .config import Config
@@ -102,10 +103,16 @@ class Hub:
 
     @property
     def join_url(self) -> str:
+        """For other devices, where "localhost" would mean the device itself."""
+        return f"http://{self.config.address or 'localhost'}:{self.config.port}/j/{self.config.room_token}"
+
+    @property
+    def local_join_url(self) -> str:
+        """For this computer: browsers allow the microphone on localhost, but not on http:// with another address."""
         return f"{self.base_url}/j/{self.config.room_token}"
 
     def origins(self) -> set[str]:
-        return {f"http://{host}:{self.config.port}" for host in LOCAL_HOSTS}
+        return {f"http://{host}:{self.config.port}" for host in {*LOCAL_HOSTS, self.config.address} - {""}}
 
     def info(self) -> dict:
         return {"stt": self.pipeline.recognizer.label, "translator": self.pipeline.translator.label,
@@ -207,7 +214,8 @@ class Hub:
     def host_welcome(self) -> dict:
         qr = segno.make(self.join_url, error="m").svg_data_uri(scale=8, border=3)
         return {"type": "welcome", "version": __version__, "ui_language": self.config.ui_language, "join_url": self.join_url,
-                "qr": qr, "local_only": True, "languages": {c: lang.shown for c, lang in LANGUAGES.items()}, "people": [p.public() for p in self.room.people.values()],
+                "local_join_url": self.local_join_url,
+                "qr": qr, "reach": "network" if self.config.address else "computer", "languages": {c: lang.shown for c, lang in LANGUAGES.items()}, "people": [p.public() for p in self.room.people.values()],
                 "problems": self.pipeline.problems, **self.info()}
 
     def host_message(self, message: dict) -> None:
@@ -229,10 +237,11 @@ class Hub:
         await asyncio.sleep(0.1)  # let the goodbyes out
 
 
-def is_local(headers) -> bool:
-    """Asked on the host's own computer? Requests through a tunnel also come from this computer, so look at the name."""
-    host = headers.get("host", "").rsplit(":", 1)[0]
-    return host in LOCAL_HOSTS and not any(h in headers for h in ("cf-ray", "cf-connecting-ip", "x-forwarded-for"))
+def is_local(request: HTTPConnection) -> bool:
+    """Asked on the host's own computer? Others on the network can claim any name, so look at where it comes from.
+    Requests through a tunnel also come from this computer, so look at the name as well."""
+    headers, host = request.headers, request.headers.get("host", "").rsplit(":", 1)[0]
+    return request.client is not None and request.client.host == "127.0.0.1" and host in LOCAL_HOSTS and not any(h in headers for h in ("cf-ray", "cf-connecting-ip", "x-forwarded-for"))
 
 
 def create_app(hub: Hub) -> FastAPI:
@@ -258,7 +267,7 @@ def create_app(hub: Hub) -> FastAPI:
 
     @app.get("/host")
     async def host_page(request: Request) -> Response:
-        if not is_local(request.headers):
+        if not is_local(request):
             return PlainTextResponse("Not found", 404)
         return FileResponse(STATIC / "host" / "index.html")
 
@@ -317,7 +326,7 @@ def create_app(hub: Hub) -> FastAPI:
 
     @app.websocket("/ws/host")
     async def host(ws: WebSocket) -> None:
-        if not origin_ok(ws) or not is_local(ws.headers):
+        if not origin_ok(ws) or not is_local(ws):
             await ws.close(4403)
             return
         await ws.accept()

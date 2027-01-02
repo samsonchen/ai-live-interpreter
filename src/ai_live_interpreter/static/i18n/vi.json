@@ -28,6 +28,7 @@
   "mic_missing": "Không thấy micrô bạn thường dùng. Đang dùng micrô mặc định.",
   "mic_failed": "Không dùng được micrô đó. Vẫn dùng micrô hiện tại.",
   "mic_refused": "Không có micrô. Hãy cho phép trang này trong cài đặt trình duyệt.",
+  "mic_insecure": "Tại đây bạn có thể đọc nhưng không thể nói: địa chỉ này không an toàn (không có HTTPS) nên trình duyệt chặn micrô.",
   "captions_paused": "Phụ đề tạm dừng: nhận dạng giọng nói không phản hồi.",
   "weak_connection": "Kết nối yếu",
   "screen_may_sleep": "Điện thoại có thể tự tắt màn hình. Hãy đổi tự động khóa trong cài đặt.",

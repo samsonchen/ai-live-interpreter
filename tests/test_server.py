@@ -21,7 +21,7 @@ def hub():
 
 @pytest.fixture
 def client(hub):
-    with TestClient(create_app(hub), base_url="http://localhost:8000") as client:
+    with TestClient(create_app(hub), base_url="http://localhost:8000", client=("127.0.0.1", 50000)) as client:
         yield client
 
 
@@ -158,6 +158,26 @@ def test_who_may_connect(client, hub):
     assert client.get("/host", headers={"cf-ray": "1"}).status_code == 404
     with pytest.raises(WebSocketDisconnect), client.websocket_connect("/ws/host", headers={**LOCAL, "cf-ray": "1"}):
         pass
+
+
+def test_on_the_local_network(hub):
+    hub.config.address = "192.168.7.5"
+    there = {"host": "192.168.7.5:8000", "origin": "http://192.168.7.5:8000"}
+    with TestClient(create_app(hub), base_url="http://192.168.7.5:8000", client=("192.168.7.9", 50000)) as client:
+        assert client.get(f"/j/{hub.config.room_token}").status_code == 200
+        with client.websocket_connect("/ws", headers=there) as ws:
+            ws.send_json({"type": "hello", "protocol": 1, "room_token": hub.config.room_token, "lang": "en"})
+            assert ws.receive_json()["type"] == "welcome"
+        for headers in (there, LOCAL):  # the host page is not for others, even if they claim to be local
+            assert client.get("/host", headers=headers).status_code == 404
+            with pytest.raises(WebSocketDisconnect), client.websocket_connect("/ws/host", headers=headers):
+                pass
+    welcome = hub.host_welcome()
+    assert welcome["join_url"].startswith("http://192.168.7.5:8000/j/") and welcome["reach"] == "network"
+    assert welcome["local_join_url"].startswith("http://localhost:8000/j/")
+    hub.config.address = ""
+    assert hub.host_welcome()["join_url"] == hub.local_join_url and hub.host_welcome()["reach"] == "computer"
+    assert "http://:8000" not in hub.origins()
 
 
 def test_pages_and_flood(client, hub):

@@ -28,6 +28,7 @@
   "mic_missing": "Mikrofon yang biasa Anda pakai tidak ada. Memakai mikrofon standar.",
   "mic_failed": "Mikrofon itu tidak dapat dipakai. Tetap memakai yang sekarang.",
   "mic_refused": "Tidak ada mikrofon. Izinkan untuk halaman ini di pengaturan browser.",
+  "mic_insecure": "Di sini Anda bisa membaca, tetapi tidak bisa berbicara: alamat ini tidak aman (tanpa HTTPS), jadi browser memblokir mikrofon.",
   "captions_paused": "Teks dijeda: pengenalan suara tidak merespons.",
   "weak_connection": "Koneksi lemah",
   "screen_may_sleep": "Layar ponsel mungkin mati sendiri. Ubah kunci otomatis di pengaturan.",

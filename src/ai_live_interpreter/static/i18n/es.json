@@ -28,6 +28,7 @@
   "mic_missing": "Tu micrófono habitual no está. Se usa el estándar.",
   "mic_failed": "Ese micrófono no se puede usar. Se mantiene el actual.",
   "mic_refused": "No hay micrófono. Permítelo para esta página en los ajustes del navegador.",
+  "mic_insecure": "Aquí puedes leer, pero no hablar: esta dirección no es segura (sin HTTPS) y el navegador bloquea el micrófono.",
   "captions_paused": "Subtítulos en pausa: el reconocimiento de voz no responde.",
   "weak_connection": "Conexión débil",
   "screen_may_sleep": "Es posible que se apague la pantalla. Cambia el bloqueo automático en los ajustes.",

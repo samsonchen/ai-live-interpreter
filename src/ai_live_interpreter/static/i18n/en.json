@@ -28,6 +28,7 @@
   "mic_missing": "Your usual microphone isn't here. Using the standard one.",
   "mic_failed": "That microphone can't be used. Keeping the current one.",
   "mic_refused": "No microphone. Allow it for this page in your browser's settings.",
+  "mic_insecure": "You can read here, but not speak: this address isn't secure (no HTTPS), so the browser blocks the microphone.",
   "captions_paused": "Captions are paused: speech recognition isn't answering.",
   "weak_connection": "Weak connection",
   "screen_may_sleep": "Your phone may turn the screen off. Please change auto-lock in settings.",

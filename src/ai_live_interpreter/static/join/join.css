@@ -44,6 +44,7 @@ footer { border-top: 1px solid var(--hairline); padding-top: 4px; }
 .muted #level::-moz-meter-bar { background: var(--line); }
 #mute { width: 100%; min-height: 88px; display: flex; align-items: center; justify-content: center; gap: 14px; background: var(--blue); border-color: var(--blue); color: var(--on-accent); border-radius: var(--radius-lg); }
 #mute:hover { background: var(--blue); }
+#mute:disabled { cursor: default; opacity: 0.6; }
 #mute:active { background: var(--blue-dark); }
 #mute svg { width: 34px; height: 34px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 #mute .slash { display: none; }

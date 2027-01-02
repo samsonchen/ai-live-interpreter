@@ -17,6 +17,7 @@ import uvicorn
 
 from . import __version__
 from .config import Config, load_env_file
+from .network import listen, private_address
 from .protocol import MAX_MESSAGE
 from .server import Hub, create_app
 from .stt.base import Recognizer
@@ -29,7 +30,7 @@ SETUP_PROBLEM = 2
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="ai-live-interpreter", description="Live captions between languages, on people's phones.")
     parser.add_argument("--port", type=int, default=8000)
-    parser.add_argument("--tunnel", choices=["none"], default="none", help="none: this computer only")
+    parser.add_argument("--tunnel", choices=["none"], default="none", help="none: this computer and its local network only")
     parser.add_argument("--stt", choices=["elevenlabs", "fake"], default="elevenlabs", help="speech recognition; fake plays a script")
     parser.add_argument("--translator", choices=["anthropic", "fake"], default="anthropic", help="fake only marks the text")
     parser.add_argument("--data-dir", help="write times and error codes of every step to a new folder here; never what was said")
@@ -59,21 +60,10 @@ def make_translator(config: Config) -> Translator:
     return FakeTranslator()
 
 
-def port_is_free(port: int) -> bool:
-    with contextlib.closing(socket.socket()) as s:
-        if sys.platform != "win32":
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            s.bind(("127.0.0.1", port))
-        except OSError:
-            return False
-    return True
-
-
-async def run(config: Config, open_browser: bool, data_dir: str | None = None) -> int:
+async def run(config: Config, sockets: list[socket.socket], open_browser: bool, data_dir: str | None = None) -> int:
     timing = Timing(data_dir)
     hub = Hub(config, make_recognizer(config), make_translator(config), timing)
-    server = uvicorn.Server(uvicorn.Config(create_app(hub), host="127.0.0.1", port=config.port, log_level="warning", access_log=False,
+    server = uvicorn.Server(uvicorn.Config(create_app(hub), log_level="warning", access_log=False,
                                            ws="websockets-sansio", ws_max_size=MAX_MESSAGE + 1024, timeout_graceful_shutdown=3))
     server.install_signal_handlers = lambda: None  # older and newer uvicorn: we stop it ourselves, after saying goodbye
     server.capture_signals = contextlib.nullcontext
@@ -83,7 +73,7 @@ async def run(config: Config, open_browser: bool, data_dir: str | None = None) -
             loop.add_signal_handler(getattr(signal, name), hub.ended.set)
         except NotImplementedError:  # Windows
             signal.signal(getattr(signal, name), lambda *_: loop.call_soon_threadsafe(hub.ended.set))
-    serving = asyncio.create_task(server.serve())
+    serving = asyncio.create_task(server.serve(sockets))
     while not server.started and not serving.done():
         await asyncio.sleep(0.02)
     if serving.done():
@@ -111,10 +101,13 @@ def main(argv: list[str] | None = None) -> None:
     if missing := config.missing_keys():
         print("Missing in .env or the environment: " + ", ".join(missing) + "\nCopy .env.example to .env and fill them in.", file=sys.stderr)
         sys.exit(SETUP_PROBLEM)
-    if not port_is_free(config.port):
+    config.address = private_address()
+    try:
+        sockets = listen(config.port, config.address)
+    except OSError:
         print(f"Port {config.port} is already in use. Choose another one with --port.", file=sys.stderr)
         sys.exit(SETUP_PROBLEM)
-    sys.exit(asyncio.run(run(config, not args.no_browser, args.data_dir)))
+    sys.exit(asyncio.run(run(config, sockets, not args.no_browser, args.data_dir)))
 
 
 if __name__ == "__main__":

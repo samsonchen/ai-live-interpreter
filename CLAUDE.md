@@ -88,7 +88,7 @@ Some are still planned: tunnels and `--check` come with M5, Console with M6. Cor
 
 ```bash
 uv sync
-uv run ai-live-interpreter --tunnel none          # local only, no phones
+uv run ai-live-interpreter --tunnel none          # no tunnel: phones on the same network can read, not speak
 uv run ai-live-interpreter --tunnel named --tunnel-config FILE
 uv run ai-live-interpreter --check                # test keys, models and cloudflared, then exit
 uv run pytest                                     # no network and no keys needed

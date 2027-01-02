@@ -6,8 +6,8 @@ the others say in their own language.
 The program runs on the host's own computer. It uses ElevenLabs for speech recognition and the Claude API for translation.
 Chinese is always Traditional Chinese.
 
-**It is still being built.** At the moment it works only in browser windows on the host's own computer. Joining from phones
-by QR code comes later.
+**It is still being built.** At the moment you can speak only in browser windows on the host's own computer. Phones on the
+same network can join by QR code and read, but not speak yet, because browsers allow the microphone only on secure pages.
 
 ## Try it
 
@@ -33,6 +33,8 @@ further language adds about $0.15 to $0.23. This is an estimate from short tests
 sessions.
 
 ## Privacy
+
+Without a tunnel, captions and sound travel unencrypted over your local network, so use a network you trust.
 
 What people say is sent to ElevenLabs and Anthropic. The program never saves sound, and keeps text only in memory until it
 stops.

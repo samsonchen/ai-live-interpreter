@@ -229,14 +229,15 @@ function draw() {
   $("connection").textContent = state.connected ? t("connected") : t("reconnecting");
   $("connection").classList.toggle("off", !state.connected);
   line($("banner"), state.sttDown ? t("captions_paused") : state.weak ? t("weak_connection") : state.sleepy ? t("screen_may_sleep") : "");
-  line($("hint"), notice ? t(notice) : "");
+  line($("hint"), notice ? t(notice) : isSecureContext ? "" : t("mic_insecure"));
   const has = microphone.on_air;
   $("mic-row").hidden = !has;
   $("mic-name").textContent = microphone.label || t("microphone");
   $("mic").classList.toggle("alone", microphone.devices.length < 2);
   $("mic").tabIndex = microphone.devices.length < 2 ? -1 : 0;
   $("mute-state").textContent = !has ? t("no_mic") : live ? t("mic_on") : t("muted");
-  $("mute-action").textContent = !has ? t("turn_on_mic") : state.asking ? t("one_moment") : live ? t("tap_to_mute") : t("tap_to_speak");
+  $("mute").disabled = !isSecureContext; // the hint says why
+  $("mute-action").textContent = !isSecureContext ? "" : !has ? t("turn_on_mic") : state.asking ? t("one_moment") : live ? t("tap_to_mute") : t("tap_to_speak");
   $("mute").setAttribute("aria-pressed", live);
 }
 

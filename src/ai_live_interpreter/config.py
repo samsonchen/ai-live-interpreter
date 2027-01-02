@@ -36,6 +36,7 @@ def load_env_file(path: str | Path = ".env", environ: MutableMapping[str, str] |
 @dataclass
 class Config:
     port: int = 8000
+    address: str = ""  # this computer's private address; empty: no network
     stt: str = "elevenlabs"
     translator: str = "anthropic"
     ui_language: str = "en"

@@ -77,8 +77,9 @@ function draw() {
   if (!session || done) return;
   $("page").hidden = false;
   if ($("qr").src !== session.qr) $("qr").src = session.qr;
-  $("url").textContent = $("open").href = session.join_url;
-  $("local").hidden = !session.local_only;
+  $("url").textContent = session.join_url;
+  $("open").href = session.local_join_url;
+  $("reach").textContent = session.reach === "network" ? t("reach_network") : t("reach_computer");
   $("count").textContent = people.length || "";
   $("nobody").hidden = people.length > 0;
   $("people").replaceChildren(...people.map(row));
