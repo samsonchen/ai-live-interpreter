@@ -125,20 +125,22 @@ included, in two runs of 13 to 16 sentences.
 
 ### What the tests cost
 
-Both accounts on 2027-01-02, after all paid tests, the first run of the real program included:
+From the usage exports of both accounts:
 
-| Service | Charged | For | An hour of speech |
+| Service and tests | Charged | Speech | An hour of speech |
 |---|---|---|---|
-| ElevenLabs | 461 credits | about 37 minutes of speech | about 750 credits |
-| Claude Haiku 5.5 | $0.06 | about 13 minutes of speech into two languages | about $0.28 |
+| ElevenLabs, M0, 2027-01-01 | 451 credits | about 36 minutes | about 750 credits |
+| ElevenLabs, first run of the real program, 2027-01-02 | 10 credits | 40 seconds | about 890 credits |
+| Claude Haiku 5.5, M0, 2027-01-01 | $0.0637 ($0.0347 input, $0.0290 output) | 12.4 minutes into two languages | $0.31 |
 
-- **Claude:** the M0 measurements counted tokens worth $0.059, without cancelled calls. That agrees with the $0.06 charged, so
-  cancelled calls cost little.
+- **Cancelled calls cost little.** Finished calls used tokens worth $0.0594, so at most 7% went to cancelled calls and other tests.
+- **An open but silent ElevenLabs connection seems to cost nothing, or little.** In the real program, connections were open for
+  about 99 seconds in total. That would have been about 21 credits if all of it were charged, not 10.
 - **Claude in the real program costs more than in M0**, because it also sends up to 6 earlier sentences with each call. At
-  about 120 calls a minute of speech and 200 more tokens a call, that adds roughly $0.15 an hour. This part is an estimate.
-- **ElevenLabs:** the minutes are the length of the recordings. Silence sent after some of them is not included. What a
-  credit costs depends on the plan. The tests can't show whether an open but silent connection is charged.
-- The services show rounded totals for all tests together, so the numbers for an hour are approximate.
+  about 120 calls a minute of speech and 200 more tokens a call, that adds roughly $0.15 an hour. This part is an estimate:
+  the export had no charges for 2027-01-02 yet.
+- The M0 minutes are the length of the recordings, without the silence sent after some of them. The second ElevenLabs row
+  is rough, because 10 credits is a small, rounded number. What a credit costs depends on the plan.
 
 ### First run of the real program
 

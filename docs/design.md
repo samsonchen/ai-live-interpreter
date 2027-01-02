@@ -382,11 +382,11 @@ Targets, measured at the phone and provisional until M0:
 Every segment records a timestamp at each step, so a slow step can be found. `tools/latency_report.py` summarizes them.
 
 **Cost, for one hour of speech** in a room with three languages, so two target languages. Based on what the services
-charged for all tests up to 2027-01-02 ([calculation](m0-results.md#what-the-tests-cost)):
+charged for the tests ([calculation](m0-results.md#what-the-tests-cost)):
 
 | | An hour of speech |
 |---|---|
-| ElevenLabs | about 750 credits; list price $0.22 |
+| ElevenLabs | about 750 to 900 credits; list price $0.22 |
 | Claude Haiku 5.5 | $0.30 to $0.45 |
 | Together | about $0.50 to $0.70 |
 
