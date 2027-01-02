@@ -104,15 +104,18 @@ class Hub:
     @property
     def join_url(self) -> str:
         """For other devices, where "localhost" would mean the device itself."""
-        return f"http://{self.config.address or 'localhost'}:{self.config.port}/j/{self.config.room_token}"
+        if not self.config.address:
+            return self.local_join_url
+        return f"https://{self.config.address}:{self.config.port}/j/{self.config.room_token}"
 
     @property
     def local_join_url(self) -> str:
-        """For this computer: browsers allow the microphone on localhost, but not on http:// with another address."""
+        """For this computer: browsers allow the microphone on localhost without HTTPS, so there is no warning."""
         return f"{self.base_url}/j/{self.config.room_token}"
 
     def origins(self) -> set[str]:
-        return {f"http://{host}:{self.config.port}" for host in {*LOCAL_HOSTS, self.config.address} - {""}}
+        local = {f"http://{host}:{self.config.port}" for host in LOCAL_HOSTS}
+        return local | ({f"https://{self.config.address}:{self.config.port}"} if self.config.address else set())
 
     def info(self) -> dict:
         return {"stt": self.pipeline.recognizer.label, "translator": self.pipeline.translator.label,

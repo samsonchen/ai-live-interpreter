@@ -1,7 +1,7 @@
 {
   "title": "Live captions",
   "scan": "Scan to join",
-  "reach_network": "For devices on the same network. They can read but not speak: browsers allow the microphone only on secure (HTTPS) pages. On this computer, use the link below.",
+  "reach_network": "For devices on the same network. Their browser first warns that the connection isn't private, because this computer made its own certificate. Choose to continue anyway. On this computer, use the link below.",
   "reach_computer": "This computer has no local network address, so this works only on this computer.",
   "open_join": "Open the join page",
   "people": "People",

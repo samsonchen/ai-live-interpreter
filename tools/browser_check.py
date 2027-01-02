@@ -8,7 +8,7 @@
 """
 import argparse, pathlib, re, subprocess, sys
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import Error as PlaywrightError, expect, sync_playwright
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--shots", type=pathlib.Path)
@@ -20,13 +20,13 @@ core = subprocess.Popen(["uv", "run", "ai-live-interpreter", "--stt", "fake", "-
 try:
     lines = [core.stdout.readline() for _ in range(3)]
     host_url, network_url = (re.search(r"http\S+", line)[0] for line in lines[1:])
-    join_url = re.sub(r"//[^:/]+", "//localhost", network_url)  # microphones work only there
+    join_url = re.sub(r"https?://[^:/]+", "http://localhost", network_url)
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", args=["--autoplay-policy=no-user-gesture-required"])
         problems = []
 
-        def page(locale, width=390, height=780):
-            context = browser.new_context(viewport={"width": width, "height": height}, locale=locale)
+        def page(locale, width=390, height=780, **more):
+            context = browser.new_context(viewport={"width": width, "height": height}, locale=locale, **more)
             context.add_init_script(path=root / "tools" / "fake_microphones.js")
             made = context.new_page()
             made.on("console", lambda m: problems.append(m.text) if m.type in ("error", "warning") else None)
@@ -131,16 +131,20 @@ try:
         assert host.locator("#open").get_attribute("href") == join_url
         shot(host, "host-network")
         if network_url != join_url:
-            reader = browser.new_context(viewport={"width": 390, "height": 780}, locale="zh-TW").new_page()
-            reader.on("pageerror", lambda e: problems.append(str(e)))
-            reader.goto(network_url)
-            reader.click("#join")
-            expect(reader.locator("article p").first).to_be_visible()
-            expect(reader.locator("#hint")).to_contain_text("HTTPS")
-            expect(reader.locator("#mute")).to_be_disabled()
-            shot(reader, "network-zh")
-            assert reader.goto(re.sub("/j/.*", "/host", network_url)).status == 404
-            print("ok  over the local network: reads, and is told why it can't speak; no host page there")
+            wary = browser.new_page()
+            try:
+                wary.goto(network_url)
+                raise AssertionError("no warning about the certificate")
+            except PlaywrightError as error:
+                assert "ERR_CERT_AUTHORITY_INVALID" in str(error), error
+            other = page("ja", ignore_https_errors=True)  # like choosing to continue
+            other.goto(network_url)
+            other.click("#join")
+            expect(other.locator("#mute-state")).to_contain_text("マイクはオンです")
+            expect(other.locator("article.mine p").first).to_be_visible()
+            shot(other, "network")
+            assert other.request.get(re.sub("/j/.*", "/host", network_url), ignore_https_errors=True).status == 404
+            print("ok  HTTPS over the local network: a warning, then reads and speaks; no host page there")
 
         host.click("#end")
         host.click("#no")

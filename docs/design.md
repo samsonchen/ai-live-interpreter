@@ -480,18 +480,20 @@ tests). The three test endpoints reveal nothing about the room.
 
 ## 10. Tunnels
 
-Phones need HTTPS, because browsers allow the microphone only on secure pages. On plain same-Wi-Fi HTTP,
-phones can read but not speak.
+Phones need HTTPS, because browsers allow the microphone only on secure pages. Without a tunnel,
+Core makes its own certificate for the private address, and browsers show a warning first.
 
 | Mode | Use | Address |
 |---|---|---|
 | `named` | regular use | fixed; needs a domain on Cloudflare and a cloudflared config file |
 | `quick` | trying it out; **only if it passes M0 gate G1** | random, new on every start |
-| `none` | development, tests and reading on the same network | `http://<private IP>` for other devices; `http://localhost` on the host's computer, the only place where microphones work |
+| `none` | same network, for people who accept a browser warning; development and tests | `https://<private IP>` for other devices; `http://localhost` on the host's computer, without a warning |
 
 - **With `none`**, Core listens on `127.0.0.1` and the computer's private address only. The QR code has the private address,
-  because on another device `localhost` is that device. The join page there says why it can't use the microphone. The
-  host page answers only requests from the computer itself. Nothing is encrypted on the way: use it on a trusted network.
+  because on another device `localhost` is that device. The
+  certificate and its key are new at every start, and the key stays in memory. Nobody vouches for the certificate, so a phone
+  can't tell Core from somebody in between: use it on a trusted network. The host page answers only requests from the
+  computer itself.
 - Cloudflare describes Quick Tunnels as for testing and development, with no uptime guarantee. Its page for them doesn't
   mention WebSocket, which is why G1 exists. The UI must call it "for trying out", not "recommended".
 - **Before showing a QR code**, Core tests the public address: GET, POST echo, then a WebSocket echo with audio-sized

@@ -9,13 +9,16 @@ import logging
 import os
 import signal
 import socket
+import ssl
 import sys
 import webbrowser
 from urllib.parse import quote
 
 import uvicorn
+from fastapi import FastAPI
 
 from . import __version__
+from .certificate import server_context
 from .config import Config, load_env_file
 from .network import listen, private_address
 from .protocol import MAX_MESSAGE
@@ -60,33 +63,46 @@ def make_translator(config: Config) -> Translator:
     return FakeTranslator()
 
 
+def make_server(app: FastAPI, tls: ssl.SSLContext | None = None) -> uvicorn.Server:
+    settings = uvicorn.Config(app, log_level="warning", access_log=False, lifespan="off", ws="websockets-sansio",
+                              ws_max_size=MAX_MESSAGE + 1024, timeout_graceful_shutdown=2)
+    settings.load()
+    settings.ssl = tls
+    server = uvicorn.Server(settings)
+    server.install_signal_handlers = lambda: None  # older and newer uvicorn: we stop it ourselves, after saying goodbye
+    server.capture_signals = contextlib.nullcontext
+    return server
+
+
 async def run(config: Config, sockets: list[socket.socket], open_browser: bool, data_dir: str | None = None) -> int:
     timing = Timing(data_dir)
     hub = Hub(config, make_recognizer(config), make_translator(config), timing)
-    server = uvicorn.Server(uvicorn.Config(create_app(hub), log_level="warning", access_log=False,
-                                           ws="websockets-sansio", ws_max_size=MAX_MESSAGE + 1024, timeout_graceful_shutdown=3))
-    server.install_signal_handlers = lambda: None  # older and newer uvicorn: we stop it ourselves, after saying goodbye
-    server.capture_signals = contextlib.nullcontext
+    app = create_app(hub)
+    # This computer uses plain http://localhost; others use https:// on the private address, at the same port.
+    servers = [make_server(app), *([make_server(app, server_context(config.address))] if config.address else [])]
     loop = asyncio.get_running_loop()
     for name in ("SIGINT", "SIGTERM"):
         try:
             loop.add_signal_handler(getattr(signal, name), hub.ended.set)
         except NotImplementedError:  # Windows
             signal.signal(getattr(signal, name), lambda *_: loop.call_soon_threadsafe(hub.ended.set))
-    serving = asyncio.create_task(server.serve(sockets))
-    while not server.started and not serving.done():
+    serving = [asyncio.create_task(server.serve([s])) for server, s in zip(servers, sockets, strict=True)]
+    while not all(server.started for server in servers):
+        for task in serving:
+            if task.done():
+                task.result()
+                return 1
         await asyncio.sleep(0.02)
-    if serving.done():
-        serving.result()
-        return 1
     host_url = f"{hub.base_url}/host?key={quote(config.host_key, safe='')}"
     print(f"ai-live-interpreter {__version__} is ready.\nHost page: {host_url}\nJoin page: {hub.join_url}\nPress Ctrl-C to stop.", flush=True)
     if open_browser:
         webbrowser.open(host_url)
-    await asyncio.wait({serving, asyncio.create_task(hub.ended.wait())}, return_when=asyncio.FIRST_COMPLETED)
+    await asyncio.wait({*serving, asyncio.create_task(hub.ended.wait())}, return_when=asyncio.FIRST_COMPLETED)
     await hub.close()
-    server.should_exit = True
-    await serving
+    logging.getLogger("uvicorn.error").setLevel(logging.CRITICAL)  # phones that don't answer the goodbye are no error
+    for server in servers:
+        server.should_exit = True
+    await asyncio.gather(*serving)
     timing.close()
     return 0
 

@@ -162,8 +162,8 @@ def test_who_may_connect(client, hub):
 
 def test_on_the_local_network(hub):
     hub.config.address = "192.168.7.5"
-    there = {"host": "192.168.7.5:8000", "origin": "http://192.168.7.5:8000"}
-    with TestClient(create_app(hub), base_url="http://192.168.7.5:8000", client=("192.168.7.9", 50000)) as client:
+    there = {"host": "192.168.7.5:8000", "origin": "https://192.168.7.5:8000"}
+    with TestClient(create_app(hub), base_url="https://192.168.7.5:8000", client=("192.168.7.9", 50000)) as client:
         assert client.get(f"/j/{hub.config.room_token}").status_code == 200
         with client.websocket_connect("/ws", headers=there) as ws:
             ws.send_json({"type": "hello", "protocol": 1, "room_token": hub.config.room_token, "lang": "en"})
@@ -173,11 +173,12 @@ def test_on_the_local_network(hub):
             with pytest.raises(WebSocketDisconnect), client.websocket_connect("/ws/host", headers=headers):
                 pass
     welcome = hub.host_welcome()
-    assert welcome["join_url"].startswith("http://192.168.7.5:8000/j/") and welcome["reach"] == "network"
+    assert welcome["join_url"].startswith("https://192.168.7.5:8000/j/") and welcome["reach"] == "network"
     assert welcome["local_join_url"].startswith("http://localhost:8000/j/")
+    assert "http://192.168.7.5:8000" not in hub.origins()
     hub.config.address = ""
     assert hub.host_welcome()["join_url"] == hub.local_join_url and hub.host_welcome()["reach"] == "computer"
-    assert "http://:8000" not in hub.origins()
+    assert "https://:8000" not in hub.origins()
 
 
 def test_pages_and_flood(client, hub):
