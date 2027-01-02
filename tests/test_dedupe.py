@@ -102,6 +102,9 @@ def test_wrong_language_loses_even_at_the_same_level():
     ("Let's meet at three", "zh-TW", True), ("我用 iPhone 開會", "zh-TW", False), ("OK", "zh-TW", False), ("明日の会議です", "zh-TW", True),
     ("這個會議幾點開始", "ja", True), ("東京都", "ja", False), ("明日の会議です", "ja", False), ("Google Cloud Platform です", "ja", False),
     ("How are you？", "zh-TW", True), ("3:30", "ja", False), ("內일 만나요 내일", "ko", False), ("", "en", False),
+    ("這個是透過 QuickTunnel 來進行填通訊。", "en", True), ("這個是透過 QuickTunnel", "en", True), ("QuickTunnel を使います", "zh-TW", True),
+    ("這個是透過 QuickTunnel 來進行穿隧通訊。", "zh-TW", False), ("QuickTunnel を使います", "ja", False), ("QuickTunnel 써요", "ko", False),
+    ("I want to go to 台北", "en", False), ("用QuickTunnel來開會", "ja", True),
 ])
 def test_other_language(text, lang, other):
     assert other_language(text, lang) is other
@@ -237,6 +240,12 @@ def test_louder_device_in_another_language_does_not_take_the_words(virtual, part
     states, english, told = speakerphone(virtual, partials, "今天天氣很冷。", own_faster=own_faster)
     assert states == {"Samson": COMMITTED, "Kate": RETRACTED} and told == []
     assert english["text"] == "[zh-TW→en] 今天天氣很冷"
+
+
+def test_chinese_with_a_long_english_name_stays_with_the_speaker(virtual):
+    said = "這個是透過 QuickTunnel 來進行通訊"
+    states, english, _ = speakerphone(virtual, ["這個是透過", said], said + "。", own_final=said + "。")
+    assert states == {"Samson": COMMITTED, "Kate": RETRACTED} and english["text"].startswith("[zh-TW→en] ")
 
 
 def test_held_back_words_return_if_the_louder_device_understood_nothing(virtual):

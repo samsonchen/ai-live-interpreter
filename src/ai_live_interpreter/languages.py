@@ -33,21 +33,25 @@ LANGUAGES = {
 
 KANA, HANGUL, HAN, WORD = re.compile(r"[\u3041-\u30fa\uff66-\uff9f]"), re.compile(r"[\uac00-\ud7a3]"), re.compile(r"[\u3400-\u9fff]"), re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)?")
 
+ASIAN = re.compile("|".join(x.pattern for x in (KANA, HANGUL, HAN)))
+
 
 def other_language(text: str, lang: str, words: int = 2) -> bool:
     """Is the text clearly written in another language's letters? Languages that share their letters can't be told apart.
 
-    Chinese, Japanese and Korean speakers use some English, so there it takes that many English `words`, and nothing else."""
+    Chinese, Japanese and Korean speakers use some English, so there it takes that many English `words`, and nothing else.
+    In a mixed text, a word of another script counts as much as one Asian character: names such as "QuickTunnel" are long."""
     kana, hangul, han = (len(x.findall(text)) for x in (KANA, HANGUL, HAN))
-    asian, letters = kana + hangul + han, sum(c.isalpha() for c in text)
-    if not letters:
+    asian, spelled = kana + hangul + han, len(WORD.findall(ASIAN.sub(" ", text)))
+    size = asian + spelled
+    if not size:
         return False
     if lang not in ("zh-TW", "ja", "ko"):
-        return asian > letters / 2
-    if not asian and len(WORD.findall(text)) >= words:
+        return asian > size / 2
+    if not asian and spelled >= words:
         return True
     if lang == "ko":
-        return kana + han > letters / 2
+        return kana + han > size / 2
     if lang == "zh-TW":
-        return kana + hangul > letters / 4
-    return hangul > letters / 2 or (han > 0 and not kana and (han >= 6 or surely_chinese(text)))  # a Japanese sentence of that length has kana
+        return kana + hangul > size / 4
+    return hangul > size / 2 or (han > 0 and not kana and (han >= 6 or surely_chinese(text)))  # a Japanese sentence of that length has kana

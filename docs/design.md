@@ -362,6 +362,9 @@ finished is held back until that one's text is final, because only then is its l
 Chinese on a Japanese phone is recognized even without many characters: by forms that Japan doesn't use (來, 說) and by
 everyday words (不錯, 謝謝). A few short words, such as 大丈夫 and 了解, exist in both and stay undecided.
 
+In mixed text, a word in Latin letters counts as much as one Chinese, Japanese or Korean character, so a long name such as
+"QuickTunnel" doesn't turn a Chinese sentence into an English one.
+
 **Limit:** a louder device still wins if its language uses the same letters, such as a German speakerphone that hears an
 English speaker.
 
