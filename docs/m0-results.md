@@ -117,6 +117,7 @@ included, in two runs of 13 to 16 sentences.
 | Target | | 2.0 / 4.0 | 2.0 / 4.0 |
 
 - **No fully local setup meets the target.** The speaker's own final text already takes about 1.7 s of the 2.0.
+- Gemma 4 with the draft model, run again in containers: 3.24 / 5.32 for the whole path (15 sentences).
 - vLLM does use FP4. NVIDIA's version keeps 152 layers in 16-bit, which makes it slow.
 - Speech recognition on the same GPU halves the speed of every translation model.
 - **Quality**, a first impression from 20 sentences: Gemma 4 is better with hard words and writes spoken Japanese. Hy-MT3
